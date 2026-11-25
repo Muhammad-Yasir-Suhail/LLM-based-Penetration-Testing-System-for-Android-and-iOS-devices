@@ -1,0 +1,61 @@
+{
+  "contract": "app_schema.json",
+  "version": "1.0",
+  "role": "INPUT to Member 2 (feature/finetune-ptg-eval). PRODUCED by Member 1 (feature/static-ast-engine).",
+  "description": "Standardized static-analysis schema emitted by the custom Java AST parser. Member 2 consumes this with zero dependency on the emulator, proxy, or LLM, per the module independence guarantee. Unknown extra keys are ignored; the fields below are the stable contract.",
+  "shape": {
+    "schema_version": "string",
+    "app": {
+      "package_name": "string",
+      "apk_sha256": "string",
+      "version_name": "string | null",
+      "version_code": "string | null",
+      "min_sdk": "int | null",
+      "target_sdk": "int | null"
+    },
+    "permissions": ["string (android permission id)"],
+    "exported_components": [
+      {
+        "type": "activity | service | receiver | provider",
+        "name": "string (fully-qualified class)",
+        "exported": "bool",
+        "permission": "string | null",
+        "intent_filters": [{ "actions": ["string"], "categories": ["string"], "schemes": ["string"] }],
+        "deeplink_schemes": ["string (e.g. bank)"]
+      }
+    ],
+    "deeplink_schemes": ["string"],
+    "content_providers": [
+      { "authority": "string", "exported": "bool", "permission": "string | null", "uris": ["string (content://...)"] }
+    ],
+    "findings": {
+      "ssl_trustmanagers": [
+        { "class": "string", "method": "string", "insecure": "bool", "evidence": "string" }
+      ],
+      "hardcoded_secrets": [
+        { "class": "string", "name": "string", "secret_type": "api_key | password | crypto_key | token | url_credential", "value_preview": "string" }
+      ],
+      "javascript_interfaces": [
+        { "class": "string", "webview": "string", "interface_name": "string", "javascript_enabled": "bool" }
+      ],
+      "sensitive_storage": [
+        { "class": "string", "method": "string", "store": "SharedPreferences | SQLite | File | ExternalStorage", "encrypted": "bool", "evidence": "string" }
+      ],
+      "crypto_misuse": [
+        { "class": "string", "algorithm": "string", "mode": "string | null", "evidence": "string" }
+      ],
+      "cleartext_endpoints": [
+        { "class": "string", "url": "string" }
+      ],
+      "webviews": [
+        { "class": "string", "javascript_enabled": "bool", "file_access": "bool", "loads_url": "string | null" }
+      ],
+      "root_detection": [
+        { "class": "string", "method": "string", "evidence": "string" }
+      ]
+    },
+    "class_hierarchy": [
+      { "class": "string", "extends": "string | null", "implements": ["string"] }
+    ]
+  }
+}

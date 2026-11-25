@@ -1,0 +1,18 @@
+{
+  "app": "owasp.sat.agoat",
+  "benchmark": "AndroGoat",
+  "notes": "Expert answer key. An unencrypted file-storage activity is included as an expected false negative for a pure-AST parser. The separate 'webviews' row for WebViewActivity is intentionally excluded (it is counted under the @JavascriptInterface finding), so the duplicate parser row is an expected false positive.",
+  "findings": [
+    { "category": "ssl_trustmanagers", "signature": "owasp.sat.agoat.NetworkConnectionClass" },
+    { "category": "hardcoded_secrets", "signature": "owasp.sat.agoat.HardCodeActivity.apiKey" },
+    { "category": "hardcoded_secrets", "signature": "owasp.sat.agoat.HardCodeNativeActivity.secretNative" },
+    { "category": "javascript_interfaces", "signature": "owasp.sat.agoat.WebViewActivity:AndroidBridge" },
+    { "category": "sensitive_storage", "signature": "owasp.sat.agoat.InsecureDataStorage1Activity:SharedPreferences" },
+    { "category": "sensitive_storage", "signature": "owasp.sat.agoat.InsecureDataStorage2Activity:SQLite" },
+    { "category": "sensitive_storage", "signature": "owasp.sat.agoat.InsecureDataStorage3Activity:File" },
+    { "category": "crypto_misuse", "signature": "owasp.sat.agoat.CryptoActivity:DES/ECB" },
+    { "category": "root_detection", "signature": "owasp.sat.agoat.RootDetectionActivity" },
+    { "category": "exported_components", "signature": "owasp.sat.agoat.DeepLinkActivity" },
+    { "category": "exported_components", "signature": "owasp.sat.agoat.AccessControlActivity" }
+  ]
+}

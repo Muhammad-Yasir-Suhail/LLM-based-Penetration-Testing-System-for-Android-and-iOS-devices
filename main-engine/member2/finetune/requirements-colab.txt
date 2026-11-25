@@ -1,0 +1,11 @@
+# Colab T4 fine-tuning stack (Step 2). Install ONLY in the Colab notebook runtime.
+# These require a CUDA GPU and are not part of the local engine.
+unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git@2025.3.19
+trl<0.9.0
+peft
+accelerate
+bitsandbytes
+datasets
+pyngrok
+# Base model: unsloth/Qwen2.5-Coder-3B-Instruct-bnb-4bit (T4) or 7B (A100/L4)
+# Ollama is installed in-notebook via https://ollama.com/install.sh

@@ -1,0 +1,31 @@
+{
+  "contract": "ptg_graph.json",
+  "version": "1.0",
+  "role": "OUTPUT of Member 2 (feature/finetune-ptg-eval). CONSUMED by Member 2 FYP-2 (feature/proxy-content-logic) and the dynamic-execution members.",
+  "description": "Penetration Task Graph: a Directed Acyclic Graph that converts app_schema.json findings into causally ordered pentest tasks. Edges encode strict preconditions (Recon -> SSL Unhooking -> API Interception -> Business Logic Exploitation) so a downstream LLM/agent cannot loop or run a step before its dependency.",
+  "shape": {
+    "schema_version": "string",
+    "app_package": "string",
+    "source_apk_sha256": "string | null",
+    "phases": ["recon", "ssl_unhooking", "api_interception", "content_provider", "business_logic", "exploitation"],
+    "is_dag": "bool (always true for a valid plan)",
+    "nodes": [
+      {
+        "id": "string (e.g. T-SSL-01)",
+        "phase": "string (one of phases)",
+        "task": "string (machine task id, e.g. ssl_unhook)",
+        "title": "string (human readable)",
+        "technique": "string (e.g. frida_ssl_bypass)",
+        "owasp_masvs": "string (e.g. MASVS-NETWORK-1)",
+        "priority": "int (1 highest)",
+        "preconditions": ["string (node ids that must complete first)"],
+        "produces": ["string (capabilities unlocked, e.g. decrypted_traffic)"],
+        "target": { "any": "task-specific detail drawn from the finding" },
+        "rag_tags": ["string (keys used to retrieve Frida/OWASP context)"]
+      }
+    ],
+    "edges": [{ "from": "string node id", "to": "string node id", "type": "precondition" }],
+    "topological_order": ["string node id, in a valid execution order"],
+    "stats": { "node_count": "int", "edge_count": "int", "phase_counts": { "phase": "int" } }
+  }
+}

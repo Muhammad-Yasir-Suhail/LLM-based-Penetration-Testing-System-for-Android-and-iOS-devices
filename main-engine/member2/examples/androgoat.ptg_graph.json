@@ -1,0 +1,277 @@
+{
+  "schema_version": "1.0",
+  "app_package": "owasp.sat.agoat",
+  "source_apk_sha256": "f0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+  "phases": [
+    "recon",
+    "ssl_unhooking",
+    "api_interception",
+    "content_provider",
+    "business_logic",
+    "exploitation"
+  ],
+  "is_dag": true,
+  "nodes": [
+    {
+      "id": "T-RECON-00",
+      "phase": "recon",
+      "task": "static_recon",
+      "title": "Static reconnaissance of owasp.sat.agoat",
+      "technique": "ast_schema_review",
+      "owasp_masvs": "MASVS-CODE-1",
+      "priority": 1,
+      "preconditions": [],
+      "produces": [
+        "attack_surface",
+        "adb_shell"
+      ],
+      "target": {
+        "package": "owasp.sat.agoat",
+        "exported_components": 2,
+        "permissions": 5
+      },
+      "rag_tags": [
+        "recon",
+        "attack_surface"
+      ]
+    },
+    {
+      "id": "T-ROOT-01",
+      "phase": "ssl_unhooking",
+      "task": "root_bypass",
+      "title": "Bypass root detection in owasp.sat.agoat.RootDetectionActivity",
+      "technique": "frida_root_bypass",
+      "owasp_masvs": "MASVS-RESILIENCE-1",
+      "priority": 2,
+      "preconditions": [
+        "T-RECON-00"
+      ],
+      "produces": [
+        "runtime_instrumentation"
+      ],
+      "target": {
+        "class": "owasp.sat.agoat.RootDetectionActivity",
+        "method": "isRooted",
+        "evidence": "Checks for su binary paths and test-keys build tags; bypassable with Frida."
+      },
+      "rag_tags": [
+        "root_detection",
+        "frida",
+        "resilience"
+      ]
+    },
+    {
+      "id": "T-SSL-01",
+      "phase": "ssl_unhooking",
+      "task": "ssl_unhook",
+      "title": "Unhook SSL validation in owasp.sat.agoat.NetworkConnectionClass",
+      "technique": "frida_ssl_bypass",
+      "owasp_masvs": "MASVS-NETWORK-1",
+      "priority": 2,
+      "preconditions": [
+        "T-RECON-00"
+      ],
+      "produces": [
+        "decrypted_traffic",
+        "runtime_instrumentation"
+      ],
+      "target": {
+        "class": "owasp.sat.agoat.NetworkConnectionClass",
+        "method": "checkServerTrusted",
+        "evidence": "SSL pinning present but a permissive TrustManager fallback accepts self-signed certificates in debug builds."
+      },
+      "rag_tags": [
+        "ssl_pinning",
+        "frida",
+        "network"
+      ]
+    },
+    {
+      "id": "T-DATA-01",
+      "phase": "exploitation",
+      "task": "local_data_exposure",
+      "title": "Extract hardcoded secrets, break weak crypto, dump insecure storage",
+      "technique": "static_plus_runtime_extraction",
+      "owasp_masvs": "MASVS-STORAGE-1",
+      "priority": 5,
+      "preconditions": [
+        "T-RECON-00"
+      ],
+      "produces": [
+        "secret_material"
+      ],
+      "target": {
+        "hardcoded_secrets": [
+          "apiKey",
+          "secretNative"
+        ],
+        "crypto": [
+          "DES/ECB"
+        ],
+        "storage": [
+          "SharedPreferences:owasp.sat.agoat.InsecureDataStorage1Activity",
+          "SQLite:owasp.sat.agoat.InsecureDataStorage2Activity"
+        ]
+      },
+      "rag_tags": [
+        "hardcoded_secret",
+        "weak_crypto",
+        "insecure_storage",
+        "storage"
+      ]
+    },
+    {
+      "id": "T-API-01",
+      "phase": "api_interception",
+      "task": "api_interception",
+      "title": "Intercept and map REST/GraphQL API traffic",
+      "technique": "mitmproxy_capture",
+      "owasp_masvs": "MASVS-NETWORK-2",
+      "priority": 3,
+      "preconditions": [
+        "T-SSL-01"
+      ],
+      "produces": [
+        "intercepted_api"
+      ],
+      "target": {
+        "cleartext_endpoints": []
+      },
+      "rag_tags": [
+        "api",
+        "mitmproxy",
+        "network"
+      ]
+    },
+    {
+      "id": "T-WEBV-01",
+      "phase": "exploitation",
+      "task": "webview_bridge_abuse",
+      "title": "Abuse @JavascriptInterface 'AndroidBridge' in owasp.sat.agoat.WebViewActivity",
+      "technique": "webview_js_bridge",
+      "owasp_masvs": "MASVS-PLATFORM-2",
+      "priority": 5,
+      "preconditions": [
+        "T-ROOT-01",
+        "T-SSL-01"
+      ],
+      "produces": [
+        "client_rce"
+      ],
+      "target": {
+        "class": "owasp.sat.agoat.WebViewActivity",
+        "interface": "AndroidBridge"
+      },
+      "rag_tags": [
+        "webview",
+        "javascriptinterface",
+        "platform"
+      ]
+    },
+    {
+      "id": "T-IDOR-01",
+      "phase": "api_interception",
+      "task": "api_tampering",
+      "title": "Test API parameters for IDOR / BOLA / privilege escalation",
+      "technique": "parameter_tampering",
+      "owasp_masvs": "MASVS-AUTH-2",
+      "priority": 4,
+      "preconditions": [
+        "T-API-01"
+      ],
+      "produces": [
+        "authz_findings"
+      ],
+      "target": {},
+      "rag_tags": [
+        "idor",
+        "bola",
+        "authz"
+      ]
+    },
+    {
+      "id": "T-BIZ-01",
+      "phase": "business_logic",
+      "task": "business_logic_invariants",
+      "title": "Infer business-logic invariants and synthesise violating payloads",
+      "technique": "semantic_invariant_fuzzing",
+      "owasp_masvs": "MASVS-AUTH-3",
+      "priority": 6,
+      "preconditions": [
+        "T-API-01"
+      ],
+      "produces": [
+        "logic_findings"
+      ],
+      "target": {},
+      "rag_tags": [
+        "business_logic",
+        "invariant",
+        "authz"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "T-RECON-00",
+      "to": "T-ROOT-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-RECON-00",
+      "to": "T-SSL-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-RECON-00",
+      "to": "T-DATA-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-ROOT-01",
+      "to": "T-WEBV-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-SSL-01",
+      "to": "T-API-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-SSL-01",
+      "to": "T-WEBV-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-API-01",
+      "to": "T-IDOR-01",
+      "type": "precondition"
+    },
+    {
+      "from": "T-API-01",
+      "to": "T-BIZ-01",
+      "type": "precondition"
+    }
+  ],
+  "topological_order": [
+    "T-RECON-00",
+    "T-ROOT-01",
+    "T-SSL-01",
+    "T-DATA-01",
+    "T-API-01",
+    "T-WEBV-01",
+    "T-IDOR-01",
+    "T-BIZ-01"
+  ],
+  "stats": {
+    "node_count": 8,
+    "edge_count": 8,
+    "phase_counts": {
+      "recon": 1,
+      "ssl_unhooking": 2,
+      "api_interception": 2,
+      "exploitation": 2,
+      "business_logic": 1
+    }
+  }
+}
