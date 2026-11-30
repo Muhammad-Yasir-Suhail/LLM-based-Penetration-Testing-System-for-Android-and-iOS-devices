@@ -286,33 +286,20 @@
     background-color: var(--card-2);
   }
 
-  /* ---------- Entrances: short, staggered, never bouncy ---------- */
+  /* ---------- Entrances: one quick settle, no stagger, so a new page reads as loaded at once ---------- */
   .app-main [class*="grid"] > .card,
   .app-main [class*="grid"] > .panel,
-  .app-main [class*="grid"] > .kpi-cell {
-    animation: row-in 420ms var(--ease-out) backwards;
-  }
-  .app-main [class*="grid"] > :nth-child(2) { animation-delay: 60ms; }
-  .app-main [class*="grid"] > :nth-child(3) { animation-delay: 80ms; }
-  .app-main [class*="grid"] > :nth-child(4) { animation-delay: 120ms; }
-  .app-main [class*="grid"] > :nth-child(n + 5) { animation-delay: 160ms; }
-
+  .app-main [class*="grid"] > .kpi-cell,
   .app-main table tbody tr {
-    animation: row-in 380ms var(--ease-out) backwards;
+    animation: row-in 160ms var(--ease-out) backwards;
   }
-  .app-main table tbody tr:nth-child(2) { animation-delay: 25ms; }
-  .app-main table tbody tr:nth-child(3) { animation-delay: 50ms; }
-  .app-main table tbody tr:nth-child(4) { animation-delay: 75ms; }
-  .app-main table tbody tr:nth-child(5) { animation-delay: 100ms; }
-  .app-main table tbody tr:nth-child(6) { animation-delay: 125ms; }
-  .app-main table tbody tr:nth-child(n + 7) { animation-delay: 150ms; }
 
   /* Progress bars grow in from the left */
   .app-main [class*="rounded-full"][class*="h-1"] > div[style*="width"],
   .app-main [class*="rounded-full"][class*="h-1.5"] > div[style*="width"],
   .app-main [class*="rounded-full"][class*="h-2"] > div[style*="width"] {
     transform-origin: left;
-    animation: bar-grow 600ms var(--ease-out) both;
+    animation: bar-grow 250ms var(--ease-out) both;
   }
 
   /* =================== Visible interaction layer =================== */
@@ -463,7 +450,7 @@
 
   /* Meters fill in from the left, from wherever their inline value is */
   .meter__fill {
-    animation: meter-fill 700ms var(--ease-out) both;
+    animation: meter-fill 250ms var(--ease-out) both;
   }
 
   /* Disclosure: a panel that opens by animating its row height (grid-template-rows, not height) */
@@ -514,7 +501,7 @@
     transition: transform 260ms var(--ease-out), width 260ms var(--ease-out);
   }
   .view-panel-in {
-    animation: view-in 320ms var(--ease-out) backwards;
+    animation: view-in 160ms var(--ease-out) backwards;
   }
 
   /* A quiet inner area inside a card: no border, a breath of light */
@@ -630,14 +617,10 @@
     animation: rc-slide-right var(--dur-long) var(--ease-out) both;
   }
 
-  /* One settle per route: the page's top-level blocks fade up, already visible by default */
+  /* One settle per route: the page's top-level blocks appear together, quickly (no stagger) */
   .page-enter > * > * {
-    animation: rc-rise 560ms var(--ease-out) backwards;
+    animation: rc-rise 160ms var(--ease-out) backwards;
   }
-  .page-enter > * > *:nth-child(2) { animation-delay: 70ms; }
-  .page-enter > * > *:nth-child(3) { animation-delay: 140ms; }
-  .page-enter > * > *:nth-child(4) { animation-delay: 210ms; }
-  .page-enter > * > *:nth-child(n + 5) { animation-delay: 280ms; }
 
   /* Code view */
   .code-line-vuln {
@@ -676,7 +659,7 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes rc-rise {
-  from { opacity: 0.001; transform: translateY(18px); }
+  from { opacity: 0.001; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -811,6 +794,37 @@ html {
   opacity: 0.95;
 }
 
+/* Route loading bar: starts on a link click, completes when the next page renders */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 61;
+  pointer-events: none;
+}
+.route-progress__bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent), var(--accent-strong));
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+}
+.route-progress[data-state='loading'] .route-progress__bar {
+  opacity: 1;
+  /* Fast start, then a long crawl towards 90% while the page loads */
+  transition: transform 8s cubic-bezier(0.1, 0.8, 0.2, 1), opacity 120ms linear;
+  transform: scaleX(0.9);
+}
+.route-progress[data-state='done'] .route-progress__bar {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: transform 180ms ease-out, opacity 220ms ease-in 120ms;
+}
+html.route-loading,
+html.route-loading * {
+  cursor: progress;
+}
+
 /* Reveal on scroll (applied by script only to what starts below the fold) */
 html .app-main .sr,
 html .app-main table tbody tr.sr,
@@ -820,8 +834,8 @@ html .app-main .surface-flat.sr {
   transform: translateY(24px);
   animation: none;
   transition:
-    opacity 600ms var(--ease-out),
-    transform 600ms var(--ease-out),
+    opacity 250ms var(--ease-out),
+    transform 250ms var(--ease-out),
     background-color 160ms var(--ease-out),
     border-color 220ms var(--ease-out),
     box-shadow 220ms var(--ease-out);

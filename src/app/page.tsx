@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Activity,
   ArrowRight,
@@ -42,11 +41,9 @@ const MOVES = [
 const STEP_MS = 1800;
 
 export default function LoginPage() {
-  const router = useRouter();
   const { setOnboardingOpen } = useAppState();
   const [email, setEmail] = useState('lead.researcher@vulnscope.security');
   const [password, setPassword] = useState('••••••••••••');
-  const [isLoading, setIsLoading] = useState(false);
 
   // Decision-loop instrument: steps through the stages while visible, pauses on hover, focus or the Pause button.
   const [activeStage, setActiveStage] = useState(0);
@@ -91,16 +88,26 @@ export default function LoginPage() {
     return () => clearInterval(id);
   }, [running]);
 
-  const handleEnterPlatform = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      router.push('/dashboard');
-    }, 300);
-  };
+  // The calls to action are real <Link>s: they work before hydration (plain anchors),
+  // Next prefetches their routes in production, and the clicked one shows a pending
+  // label at once instead of looking dead while the next route loads.
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const navProps = (href: string) => ({
+    href,
+    'aria-busy': pendingHref === href || undefined,
+    onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      setPendingHref(href);
+    },
+  });
+  const isPending = (href: string) => pendingHref === href;
 
-  const handleLaunchPipeline = () => {
-    router.push('/analysis/run');
-  };
+  // Clear the pending label if the user comes back (bfcache restore / back button).
+  useEffect(() => {
+    const reset = () => setPendingHref(null);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const stage = LOOP_STAGES[activeStage];
 
@@ -115,9 +122,9 @@ export default function LoginPage() {
             <span className="brand__sub">Agentic Mobile Security Framework</span>
           </Link>
           <div className="nav__meta">
-            <Link href="/analysis/run" className="btn btn--small">
+            <Link {...navProps('/analysis/run')} className="btn btn--small">
               <Activity aria-hidden="true" />
-              <span>Launch Live Agent</span>
+              <span>{isPending('/analysis/run') ? 'Launching…' : 'Launch Live Agent'}</span>
             </Link>
           </div>
         </div>
@@ -135,12 +142,12 @@ export default function LoginPage() {
                 VulnScope is an autonomous security testing framework for authorized Android applications.
               </p>
               <div className="hero__actions">
-                <button type="button" onClick={handleLaunchPipeline} className="btn btn--primary">
-                  Launch Live Agentic Analysis Pipeline
-                </button>
-                <button type="button" onClick={handleEnterPlatform} className="btn">
-                  Explore Dashboard & Workspaces
-                </button>
+                <Link {...navProps('/analysis/run')} className="btn btn--primary">
+                  {isPending('/analysis/run') ? 'Launching pipeline…' : 'Launch Live Agentic Analysis Pipeline'}
+                </Link>
+                <Link {...navProps('/dashboard')} className="btn">
+                  {isPending('/dashboard') ? 'Opening dashboard…' : 'Explore Dashboard & Workspaces'}
+                </Link>
               </div>
             </div>
 
@@ -314,16 +321,10 @@ export default function LoginPage() {
             <div className="close__text" data-reveal>
               <h2>Evaluation workspace</h2>
               <div>
-                <button
-                  type="button"
-                  onClick={handleEnterPlatform}
-                  disabled={isLoading}
-                  aria-busy={isLoading}
-                  className="btn"
-                >
-                  <span>{isLoading ? 'Entering…' : 'Enter Workspace'}</span>
+                <Link {...navProps('/dashboard')} className="btn">
+                  <span>{isPending('/dashboard') ? 'Entering…' : 'Enter Workspace'}</span>
                   <ArrowRight aria-hidden="true" />
-                </button>
+                </Link>
               </div>
             </div>
             <table className="close__table" data-reveal style={{ ['--i' as string]: 1 }}>

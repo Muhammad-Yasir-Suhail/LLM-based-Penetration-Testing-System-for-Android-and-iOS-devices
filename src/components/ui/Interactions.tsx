@@ -46,14 +46,18 @@ export function Interactions() {
       ry += (y - ry) * 0.2;
       ring.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
       dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-      raf = requestAnimationFrame(loop);
+      // Sleep once the ring has caught up, so an idle pointer costs no frames.
+      raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.1 ? requestAnimationFrame(loop) : 0;
     };
-    raf = requestAnimationFrame(loop);
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       x = e.clientX;
       y = e.clientY;
+      wake();
       if (!visible) {
         visible = true;
         rx = x;
@@ -124,7 +128,7 @@ export function Interactions() {
             el.classList.add('sr-in');
             io.unobserve(el);
             // Drop the helper classes after the transition so hover transforms work normally.
-            window.setTimeout(() => el.classList.remove('sr', 'sr-in'), 700);
+            window.setTimeout(() => el.classList.remove('sr', 'sr-in'), 300);
           }
         });
       },

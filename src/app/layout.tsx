@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Instrument_Sans, Figtree } from 'next/font/googl
 import './globals.css';
 import { AppStateProvider } from '@/context/AppStateContext';
 import { Interactions } from '@/components/ui/Interactions';
+import { RouteProgress } from '@/components/shell/RouteProgress';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -53,6 +54,7 @@ export default function RootLayout({
         <AppStateProvider>
           {children}
           <Interactions />
+          <RouteProgress />
         </AppStateProvider>
       </body>
     </html>

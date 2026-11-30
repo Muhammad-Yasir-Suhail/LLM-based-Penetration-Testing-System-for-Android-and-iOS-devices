@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   FolderGit2,
@@ -184,6 +184,7 @@ function CategoryMenu({
 
 export const TopNav: React.FC = () => {
   const pathname = usePathname();
+  const router = useRouter();
   const { mobileOpen, setMobileOpen } = useShell();
   const {
     activeWorkspace,
@@ -254,6 +255,50 @@ export const TopNav: React.FC = () => {
       ],
     },
   ];
+
+  // Load every menu destination ahead of time, so switching feature pages is instant. The links sit in
+  // closed dropdowns, so Next's viewport-based <Link> prefetch would not reliably fetch them.
+  const navHrefs = navGroups.flatMap((g) => g.items.map((i) => i.href)).concat('/analysis/run');
+  const navKey = navHrefs.join('|');
+  useEffect(() => {
+    const hrefs = navKey.split('|');
+    const idle = (cb: () => void) => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 2000 });
+      else setTimeout(cb, 300);
+    };
+    let cancelled = false;
+
+    if (process.env.NODE_ENV === 'production') {
+      // Production: fetch each route's payload and code into the client router cache.
+      idle(() => hrefs.forEach((h) => !cancelled && router.prefetch(h)));
+    } else {
+      // Development: `next dev` compiles a page only on its first visit (often 1-3 s each), and
+      // router.prefetch does nothing in dev. Warm the compiler one page at a time in the background.
+      const warmed = ((window as any).__vsWarmed ??= new Set<string>()) as Set<string>;
+      // The read-only API routes those pages call on mount compile on first use too.
+      const warmList = hrefs.concat('/api/analysis/sessions', '/api/analysis/upload-config');
+      const run = async () => {
+        for (const h of warmList) {
+          if (cancelled) return;
+          if (warmed.has(h) || h === window.location.pathname) continue;
+          warmed.add(h);
+          try {
+            await fetch(h, { headers: { RSC: '1' }, cache: 'no-store' });
+          } catch {
+            /* dev server busy or restarting: not important */
+          }
+        }
+      };
+      const t = window.setTimeout(() => idle(run), 1500);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(t);
+      };
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [navKey, router]);
 
   // Close menus on navigation and on Escape.
   useEffect(() => {
