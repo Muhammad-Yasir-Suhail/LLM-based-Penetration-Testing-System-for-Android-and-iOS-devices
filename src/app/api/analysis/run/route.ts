@@ -71,25 +71,45 @@ export async function POST(req: NextRequest) {
       ensureUploadDir();
       tempFile = path.join(UPLOAD_DIR, `stream_${crypto.randomBytes(8).toString('hex')}.part`);
       const out = fs.createWriteStream(tempFile);
+      // A disk error (e.g. disk full) must fail the request, not crash the server or stall on 'drain'.
+      let writeError: Error | null = null;
+      out.on('error', (e) => {
+        writeError = e;
+        out.emit('drain');
+      });
+      // Resolves once the file handle is released (needed before the temp file can be deleted on Windows).
+      const closed = new Promise<void>((r) => out.once('close', () => r()));
       const hash = crypto.createHash('sha256');
       let written = 0;
       const reader = req.body.getReader();
+      let aborted = false;
       try {
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
           written += value.byteLength;
           if (written > getMaxApkBytes()) {
-            await reader.cancel();
-            out.destroy();
+            // Over the limit mid-stream (an upload without Content-Length). Stop reading and answer 413;
+            // the outer `finally` deletes the partial file.
+            aborted = true;
+            reader.cancel().catch(() => {});
             return tooLarge();
           }
           hash.update(value);
           if (!out.write(value)) await new Promise<void>((r) => out.once('drain', () => r()));
+          if (writeError) throw writeError;
         }
+      } catch (err) {
+        aborted = true;
+        reader.cancel().catch(() => {});
+        throw err;
       } finally {
-        await new Promise<void>((r) => out.end(() => r()));
+        // Never call end() on a destroyed stream: its callback does not fire, which hung the request.
+        if (aborted || writeError) out.destroy();
+        else out.end();
+        await closed;
       }
+      if (writeError) throw writeError;
       if (written === 0) {
         return NextResponse.json({ success: false, error: 'Uploaded file is empty (0 bytes).' }, { status: 400 });
       }
