@@ -1,6 +1,7 @@
 """Tests for the Step 1 upgrades: held-out split, real/negative examples, model-eval scoring."""
 
 import json
+import re
 
 from member2.dataset.build_dataset import (
     EVAL_APPS, TRAIN_APPS, build_training_and_eval,
@@ -124,3 +125,21 @@ def test_aggregate_math():
     per = [{"a": True, "overall": True}, {"a": False, "overall": False}]
     agg = aggregate(per)
     assert agg["a"] == 0.5 and agg["overall"] == 0.5 and agg["n"] == 2
+
+
+def test_all_frida_templates_are_exercised(tmp_path):
+    # Every verified Frida template in the RAG store should appear in the dataset.
+    build_training_and_eval(
+        seed=5, train_n=320, eval_n=160,
+        train_out=str(tmp_path / "t.jsonl"), eval_out=str(tmp_path / "e.jsonl"),
+    )
+    used: set[str] = set()
+    for name in ("t.jsonl", "e.jsonl"):
+        for line in (tmp_path / name).read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            m = re.search(r"@id:\s*([\w-]+)", r["output"].get("frida_hook", ""))
+            if m:
+                used.add(m.group(1))
+    template_ids = {d.id for d in RagStore().frida_templates()}
+    missing = template_ids - used
+    assert not missing, f"templates never used by the dataset: {sorted(missing)}"

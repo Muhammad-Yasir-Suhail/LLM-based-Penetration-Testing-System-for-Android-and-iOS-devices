@@ -66,11 +66,18 @@ def _body(store: RagStore, template_id: str) -> str:
 def _owasp_for(category: str) -> str:
     return {
         "ssl_trustmanagers": "MASVS-NETWORK-1",
+        "hostname_verification": "MASVS-NETWORK-1",
+        "missing_pinning": "MASVS-NETWORK-1",
         "cleartext_endpoints": "MASVS-NETWORK-2",
         "hardcoded_secrets": "MASVS-STORAGE-1",
         "sensitive_storage": "MASVS-STORAGE-1",
+        "insecure_logging": "MASVS-STORAGE-1",
+        "clipboard_exposure": "MASVS-STORAGE-1",
+        "secrets_in_memory": "MASVS-STORAGE-1",
         "crypto_misuse": "MASVS-CRYPTO-1",
+        "keystore_misuse": "MASVS-CRYPTO-1",
         "root_detection": "MASVS-RESILIENCE-1",
+        "insecure_biometric": "MASVS-AUTH-2",
         "javascript_interfaces": "MASVS-PLATFORM-2",
         "content_provider": "MASVS-PLATFORM-2",
         "exported_components": "MASVS-PLATFORM-1",
@@ -106,25 +113,44 @@ def gen_ssl(store, app, rng) -> dict[str, Any]:
 
 
 def gen_root(store, app, rng) -> dict[str, Any]:
-    cls = f"{app['prefix']}.RootCheck"
-    finding = {
-        "category": "root_detection",
-        "class": cls,
-        "method": "isDeviceRooted",
-        "evidence": "Root check only tests for /system/app/Superuser.apk and the su binary path.",
-    }
-    cot = (
-        f"{cls}.isDeviceRooted relies on static file paths, which Frida can hide by hooking File.exists "
-        "and Runtime.exec. I will bypass it to reach the protected flow, and note that root detection is "
-        "defence-in-depth: the real fix is to not trust the client and to protect data assuming a rooted device."
-    )
+    # Two real-world shapes: a hand-rolled path check, or the RootBeer library.
+    use_rootbeer = rng.random() < 0.5
+    if use_rootbeer:
+        cls = f"{app['prefix']}.SecurityGate"
+        finding = {
+            "category": "root_detection",
+            "class": cls,
+            "method": "isRooted",
+            "library": "RootBeer",
+            "evidence": "Uses the RootBeer library (RootBeer.isRooted) as the only root gate.",
+        }
+        cot = (
+            f"{cls}.isRooted delegates to the RootBeer library, whose individual checks (isRootedWithoutBusyBoxCheck, "
+            "checkForBinary) are well-known and hookable. I will force each to return false with Frida to pass the gate, "
+            "then note root detection is defence-in-depth, not a boundary."
+        )
+        tid = "rootbeer-bypass"
+    else:
+        cls = f"{app['prefix']}.RootCheck"
+        finding = {
+            "category": "root_detection",
+            "class": cls,
+            "method": "isDeviceRooted",
+            "evidence": "Root check only tests for /system/app/Superuser.apk and the su binary path.",
+        }
+        cot = (
+            f"{cls}.isDeviceRooted relies on static file paths, which Frida can hide by hooking File.exists "
+            "and Runtime.exec. I will bypass it to reach the protected flow, and note that root detection is "
+            "defence-in-depth: the real fix is to not trust the client and to protect data assuming a rooted device."
+        )
+        tid = "root-detection-paths"
     remediation = (
         "// Root detection is defence-in-depth, not a security boundary.\n"
         "// 1. Combine multiple signals (SafetyNet / Play Integrity attestation server-side).\n"
         "// 2. Never gate sensitive server actions on a client-only root check.\n"
         "// 3. Encrypt local data with Keystore so a rooted device still cannot trivially read it."
     )
-    return _example(store, finding, cot, "root-detection-paths", remediation, "java")
+    return _example(store, finding, cot, tid, remediation, "java")
 
 
 def gen_secret(store, app, rng) -> dict[str, Any]:
@@ -295,6 +321,153 @@ def gen_exported(store, app, rng) -> dict[str, Any]:
     return _example(store, finding, cot, "intent-activity-logger", remediation, "xml")
 
 
+def gen_hostname(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.{rng.choice(['ApiClient', 'HttpClientFactory', 'NetworkModule'])}"
+    finding = {
+        "category": "hostname_verification",
+        "class": cls,
+        "method": "verify",
+        "evidence": "Custom HostnameVerifier.verify returns true for every host, so any certificate's hostname is accepted.",
+    }
+    cot = (
+        f"{cls}.verify accepts all hostnames, so a valid-but-wrong-host certificate still passes and a proxy can MITM. "
+        "I will hook the verifier to confirm, then remove it and rely on the platform default."
+    )
+    remediation = (
+        "// Delete the all-accepting HostnameVerifier.\n"
+        "// Use the platform default (OkHttp/HttpsURLConnection verify the hostname automatically),\n"
+        "// and pin the leaf certificate in network_security_config."
+    )
+    return _example(store, finding, cot, "hostname-verifier-bypass", remediation, "java")
+
+
+def gen_pinning(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.NetworkModule"
+    finding = {
+        "category": "missing_pinning",
+        "class": cls,
+        "library": "OkHttp",
+        "evidence": "OkHttpClient is built with no CertificatePinner, so any CA-trusted (or user-installed) cert is accepted.",
+    }
+    cot = (
+        f"{cls} builds an OkHttpClient without a CertificatePinner, so a user-installed or rogue CA can intercept TLS. "
+        "I will hook the pinner check to show traffic flows, then add a CertificatePinner for the API host."
+    )
+    remediation = (
+        "// Pin the API certificate with OkHttp.\n"
+        "CertificatePinner pinner = new CertificatePinner.Builder()\n"
+        f"    .add(\"{app['domain']}\", \"sha256/BASE64_PIN_OF_LEAF\")\n"
+        "    .build();\n"
+        "OkHttpClient client = new OkHttpClient.Builder().certificatePinner(pinner).build();"
+    )
+    return _example(store, finding, cot, "okhttp-cert-pinner", remediation, "java")
+
+
+def gen_logging(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.{rng.choice(ACTIVITIES)}"
+    leaked = rng.choice(["the session token", "the user password", "the auth header", "card PAN digits"])
+    finding = {
+        "category": "insecure_logging",
+        "class": cls,
+        "method": rng.choice(["onLogin", "onResponse", "saveSession"]),
+        "evidence": f"Log.d prints {leaked} to logcat, readable by other apps on older APIs and in bug reports.",
+    }
+    cot = (
+        f"{cls} logs {leaked} via Log.d, which lands in logcat and crash/bug reports. I will intercept Log calls at "
+        "runtime to capture it, then strip sensitive logging and disable debug logs in release builds."
+    )
+    remediation = (
+        "// Never log secrets. Remove the statement and gate any debug logging.\n"
+        "if (BuildConfig.DEBUG) Log.d(TAG, \"...non-sensitive only...\");\n"
+        "// Strip logs in release with a ProGuard/R8 rule: -assumenosideeffects class android.util.Log { *; }"
+    )
+    return _example(store, finding, cot, "logcat-interceptor", remediation, "java")
+
+
+def gen_clipboard(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.{rng.choice(['LoginActivity', 'PasswordActivity', 'WalletActivity'])}"
+    finding = {
+        "category": "clipboard_exposure",
+        "class": cls,
+        "evidence": "Copies a password/OTP to the system clipboard via ClipboardManager.setPrimaryClip; any app can read it.",
+    }
+    cot = (
+        f"{cls} puts a secret on the shared clipboard, which other apps and keyboards can read. I will monitor "
+        "ClipboardManager at runtime to capture it, then avoid the clipboard for secrets or mark the clip sensitive."
+    )
+    remediation = (
+        "// Don't place secrets on the shared clipboard. If unavoidable, mark it sensitive and clear it.\n"
+        "ClipData clip = ClipData.newPlainText(\"otp\", value);\n"
+        "clip.getDescription().getExtras().putBoolean(\"android.content.extra.IS_SENSITIVE\", true);\n"
+        "// Clear shortly after: clipboard.setPrimaryClip(ClipData.newPlainText(\"\", \"\"));"
+    )
+    return _example(store, finding, cot, "clipboard-monitor", remediation, "java")
+
+
+def gen_keystore(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.{rng.choice(CRYPTO_CLASSES)}"
+    finding = {
+        "category": "keystore_misuse",
+        "class": cls,
+        "method": "generateKey",
+        "evidence": "KeyGenParameterSpec sets no setUserAuthenticationRequired and no StrongBox; the key is usable with no unlock.",
+    }
+    cot = (
+        f"{cls} generates a Keystore key without user-authentication binding or StrongBox, so malware with the app's "
+        "uid can use it freely. I will hook key usage to confirm, then require auth binding and StrongBox when available."
+    )
+    remediation = (
+        "// Bind the key to user authentication and prefer StrongBox.\n"
+        "new KeyGenParameterSpec.Builder(\"app_key\", PURPOSE_ENCRYPT | PURPOSE_DECRYPT)\n"
+        "    .setUserAuthenticationRequired(true)\n"
+        "    .setUserAuthenticationParameters(30, AUTH_BIOMETRIC_STRONG)\n"
+        "    .setIsStrongBoxBacked(true)   // fall back if unsupported\n"
+        "    .setBlockModes(BLOCK_MODE_GCM).setKeySize(256).build();"
+    )
+    return _example(store, finding, cot, "keystore-usage-hook", remediation, "java")
+
+
+def gen_biometric(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.BiometricAuth"
+    finding = {
+        "category": "insecure_biometric",
+        "class": cls,
+        "method": "onAuthenticationSucceeded",
+        "evidence": "BiometricPrompt success is used as a plain boolean gate, not bound to a CryptoObject/Keystore key.",
+    }
+    cot = (
+        f"{cls} treats BiometricPrompt success as a boolean, so hooking onAuthenticationSucceeded (or the callback) "
+        "bypasses it without any biometric. I will force the success path with Frida, then bind auth to a CryptoObject "
+        "so a bypass cannot unlock the Keystore key."
+    )
+    remediation = (
+        "// Bind biometric auth to a Keystore CryptoObject so a boolean bypass is useless.\n"
+        "biometricPrompt.authenticate(promptInfo, new BiometricPrompt.CryptoObject(cipher));\n"
+        "// Only the real biometric unlocks the key; verify the signed challenge server-side."
+    )
+    return _example(store, finding, cot, "biometric-bypass", remediation, "java")
+
+
+def gen_memory(store, app, rng) -> dict[str, Any]:
+    cls = f"{app['prefix']}.{rng.choice(STORAGE_CLASSES)}"
+    finding = {
+        "category": "secrets_in_memory",
+        "class": cls,
+        "evidence": "The password/token is held in an immutable String, so it lingers in the heap and can be dumped from memory.",
+    }
+    cot = (
+        f"{cls} keeps a secret in a Java String, which is immutable and stays in the heap until GC, so a memory dump "
+        "(or a Frida string scan) recovers it. I will scan memory to confirm, then switch to char[]/byte[] and zero it."
+    )
+    remediation = (
+        "// Keep secrets in mutable buffers and wipe them after use.\n"
+        "char[] pw = getPasswordChars();   // not String\n"
+        "try { usePassword(pw); } finally { java.util.Arrays.fill(pw, '\\0'); }\n"
+        "// Prefer a Keystore CryptoObject so the plaintext secret never sits in app memory."
+    )
+    return _example(store, finding, cot, "memory-string-search", remediation, "java")
+
+
 def _example(store, finding, cot, template_id, remediation, lang) -> dict[str, Any]:
     category = finding["category"]
     owasp = _owasp_for(category)
@@ -360,10 +533,17 @@ def _secure_example(store, finding, cot, note, lang: str = "java") -> dict[str, 
 
 GENERATORS: dict[str, Callable] = {
     "ssl_trustmanagers": gen_ssl,
+    "hostname_verification": gen_hostname,
+    "missing_pinning": gen_pinning,
     "root_detection": gen_root,
     "hardcoded_secrets": gen_secret,
     "crypto_misuse": gen_crypto,
+    "keystore_misuse": gen_keystore,
     "sensitive_storage": gen_storage,
+    "insecure_logging": gen_logging,
+    "clipboard_exposure": gen_clipboard,
+    "secrets_in_memory": gen_memory,
+    "insecure_biometric": gen_biometric,
     "javascript_interfaces": gen_jsinterface,
     "cleartext_endpoints": gen_cleartext,
     "content_provider": gen_content_provider,

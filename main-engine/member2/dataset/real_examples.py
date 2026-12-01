@@ -243,6 +243,29 @@ def negative_examples(store: RagStore) -> list[dict[str, Any]]:
          "com.acme.banking.ShareActivity is exported but requires a signature-level permission and validates its extras, "
          "so other apps cannot drive it.",
          "Export is intentional and safely gated by a signature-level permission with strict extra validation."),
+        ("insecure_logging", {"category": "insecure_logging", "class": "com.acme.banking.AuthLogger",
+            "method": "onLogin",
+            "evidence": "Logs only a non-sensitive event id, and all Log calls are stripped from release by R8."},
+         "com.acme.banking.AuthLogger logs no secrets and release builds strip logging, so there is nothing to recover "
+         "from logcat.",
+         "Logging is non-sensitive and removed from release builds (R8 assumenosideeffects)."),
+        ("clipboard_exposure", {"category": "clipboard_exposure", "class": "com.acme.banking.OtpView",
+            "evidence": "OTP clip is marked IS_SENSITIVE and cleared after a short timeout; secrets never persist on the clipboard."},
+         "com.acme.banking.OtpView marks the clip sensitive and clears it quickly, so other apps cannot harvest it from "
+         "the clipboard.",
+         "Clipboard use is marked IS_SENSITIVE and auto-cleared; no lasting exposure."),
+        ("hostname_verification", {"category": "hostname_verification", "class": "com.acme.banking.HttpClientFactory",
+            "method": "verify", "insecure": False,
+            "evidence": "No custom HostnameVerifier; relies on the platform default, which checks the hostname."},
+         "com.acme.banking.HttpClientFactory keeps the default hostname verification, so a wrong-host certificate is "
+         "rejected - nothing to bypass.",
+         "Default platform hostname verification is in effect (no all-accepting verifier)."),
+        ("insecure_biometric", {"category": "insecure_biometric", "class": "com.acme.banking.BiometricGate",
+            "method": "onAuthenticationSucceeded",
+            "evidence": "Biometric auth is bound to a Keystore CryptoObject, so a callback bypass cannot unlock the key."},
+         "com.acme.banking.BiometricGate ties the prompt to a CryptoObject, so forcing the success callback yields no "
+         "usable key.",
+         "Biometric auth is CryptoObject-bound to the Keystore; a boolean bypass is useless."),
     ]
     return [_secure_example(store, f, cot, note) for (c, f, cot, note) in rows]
 
