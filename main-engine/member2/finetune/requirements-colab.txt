@@ -6,6 +6,7 @@ peft
 accelerate
 bitsandbytes
 datasets
-pyngrok
 # Base model: unsloth/Qwen2.5-Coder-3B-Instruct-bnb-4bit (T4) or 7B (A100/L4)
 # Ollama is installed in-notebook via https://ollama.com/install.sh
+# The public API tunnel uses Cloudflare's free quick tunnel (cloudflared binary,
+# downloaded in-notebook) - no account, no token, no pip package needed.

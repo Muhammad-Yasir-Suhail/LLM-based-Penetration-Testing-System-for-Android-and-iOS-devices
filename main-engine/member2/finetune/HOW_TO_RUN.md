@@ -1,94 +1,103 @@
-# Step 2 — How to run the fine-tune (Google Colab)
+# Step 2 — How to run the fine-tune (Google Colab, 100% free)
 
-This runs the notebook already in this folder:
-`Qwen_QLoRA_Unsloth_Colab.ipynb`. It trains Qwen2.5-Coder on the Step 1
-dataset with QLoRA, exports a 4-bit GGUF, and serves it over Ollama + ngrok.
-You only **run** it — there is no new code to write.
+Runs the notebook in this folder (`Qwen_QLoRA_Unsloth_Colab.ipynb`). It trains
+Qwen2.5-Coder on the Step 1 dataset with QLoRA, exports a **4-bit GGUF**, saves it to
+**Google Drive** (train once), serves it with **Ollama**, and exposes it over a **free
+Cloudflare Tunnel** so the Main Engine can call it. **No paid tools, no ngrok, no card.**
 
-Time: ~20–40 min on a free T4. Cost: free (Colab free tier is enough for the 3B model).
+How the pieces fit:
 
----
+```
+  TRAIN ONCE (Colab T4)                 USE IT ANYTIME (any Colab session)
+  train -> model.gguf -> Google Drive   reload gguf from Drive -> Ollama runs it
+                                         -> cloudflared tunnel -> public URL
+                                         -> Main Engine calls that URL
+```
 
-## What you need before you start
-1. A Google account (for Colab).
-2. The dataset file: `main-engine/member2/dataset/dataset_ast_hooks.jsonl`
-   (already in the repo; this is the 400-example training set from Step 1).
-3. A free **ngrok** account + authtoken — only needed for the last part
-   (serving the model to the Main Engine). Sign up at https://dashboard.ngrok.com,
-   then copy your authtoken from **Your Authtoken** in the sidebar.
+- The **GGUF is the model** — one file, yours forever, saved in Drive.
+- **Ollama** runs the GGUF locally in the Colab VM (`localhost:11434`).
+- **cloudflared** just gives that local port a public `*.trycloudflare.com` URL.
+  It does not host anything; it's a free tunnel (ngrok's job, but free + no signup).
 
----
-
-## Procedure
-
-### 1. Open the notebook in Colab
-- Go to https://colab.research.google.com → **File → Upload notebook** →
-  upload `finetune/Qwen_QLoRA_Unsloth_Colab.ipynb`.
-- (Alternative: **File → Open notebook → GitHub tab**, paste the repo URL, pick the
-  notebook. Works because the branch is on GitHub.)
-
-### 2. Turn on the GPU
-- **Runtime → Change runtime type → Hardware accelerator: T4 GPU → Save.**
-- This is required — the training stack needs a CUDA GPU.
-
-### 3. Run the cells top to bottom
-Use **Shift+Enter** on each cell, or **Runtime → Run all** and watch each step.
-What each section does, in order:
-
-| Cell | What it does | What to watch for |
-|------|--------------|-------------------|
-| `!nvidia-smi` | Confirms the GPU | Should print a Tesla **T4** table. If it errors, the GPU isn't on — redo step 2. |
-| Install Unsloth | Installs the training stack (~2–3 min) | Ends quietly (output is captured). |
-| Configuration | Sets `BASE_MODEL`, epochs, LoRA rank, etc. | Leave defaults for a T4. Only switch `BASE_MODEL` to the 7B line if you have A100/L4. |
-| Load base model | Downloads Qwen2.5-Coder-3B 4-bit | First run downloads a few GB. |
-| Attach QLoRA adapters | Adds the trainable LoRA layers | Prints the % of params being trained (small). |
-| **Upload dataset** | `files.upload()` pops a file picker | **Choose `dataset_ast_hooks.jsonl`** from your PC. |
-| Load dataset | Renders rows with the Qwen chat template | Prints the row count (`400`) and a sample. |
-| **Train** | The actual fine-tune (SFT) | This is the long one. A loss column prints every 10 steps and should trend **down**. |
-| Smoke test | Feeds one unseen finding | Should print reasoning + a Frida hook + a patch. This is your "it learned" check. |
-| Export GGUF | Merges LoRA + quantises to 4-bit | Produces `qwen_ast_pentest_lora/unsloth.Q4_K_M.gguf`. |
-
-### 4. Serve it (Ollama + ngrok)
-- In the **ngrok cell**, replace `PASTE_YOUR_NGROK_AUTHTOKEN` with your real
-  authtoken, then run the Ollama-build cell and the ngrok cell.
-- The ngrok cell prints a public URL like `https://xxxx.ngrok-free.app`.
-  **That URL is `OLLAMA_HOST`** — the endpoint the Main Engine calls.
-
-### 5. Download the model (optional but recommended)
-- Run the last `files.download(gguf)` cell to save
-  `unsloth.Q4_K_M.gguf` to your PC. Keep it — it's the portable, offline model
-  for air-gapped local deployment, and so you don't have to retrain.
+Time: ~20–40 min to train once. Reusing later: ~3–5 min (no training).
 
 ---
 
-## Verifying it worked (what to show as evidence)
-- **Training loss** went down across steps (screenshot the log).
-- **Smoke-test output** shows step-by-step reasoning + a Frida hook + a remediation
-  patch for an unseen finding (screenshot it).
-- **`curl .../api/tags`** at the end lists `pentest-qwen` (model is being served).
+## What you need
+1. A Google account (Colab + Drive).
+2. The dataset: `main-engine/member2/dataset/dataset_ast_hooks.jsonl` (in the repo).
 
-## Connecting it back to this repo (local inference client)
-Once ngrok prints the URL, the existing client talks to it with no code changes:
+That's it. No ngrok account, no tokens, no payment.
+
+---
+
+## A) First time — train the model
+
+1. **Open the notebook** — https://colab.research.google.com → *File → Upload notebook*
+   → `finetune/Qwen_QLoRA_Unsloth_Colab.ipynb` (or *File → Open notebook → GitHub*).
+2. **GPU on** — *Runtime → Change runtime type → T4 GPU → Save*.
+3. **Skip the "Reuse" cell** near the top (that's only for later).
+4. **Run top to bottom** (*Runtime → Run all*, or Shift+Enter each):
+   - `!nvidia-smi` → should show a **T4**.
+   - Install Unsloth (~2–3 min).
+   - Config → leave defaults (3B model fits a T4). 
+   - Load base model → downloads ~2 GB.
+   - Attach QLoRA adapters.
+   - **Upload dataset cell** → file picker → choose `dataset_ast_hooks.jsonl`.
+   - **Train** → the long step; the loss should trend **down**.
+   - Smoke test → prints reasoning + a Frida hook + a patch (your "it learned" proof).
+   - **Export GGUF** → makes `qwen_ast_pentest_lora/unsloth.Q4_K_M.gguf`.
+   - **8b. Save to Google Drive** → mounts Drive, copies the GGUF to
+     `MyDrive/vulnscope_model/`. (Approve the Drive permission popup.)
+5. **Serve it** (section 9):
+   - Ollama install + `ollama create` cell → builds the `pentest-qwen` model.
+   - **Cloudflare tunnel cell** → downloads `cloudflared`, starts the tunnel, and prints:
+     `Main Engine should call OLLAMA_HOST = https://xxxx.trycloudflare.com`
+   - It then `curl`s `/api/tags` and should list `pentest-qwen`.
+6. Copy that `https://....trycloudflare.com` URL — that's your **`OLLAMA_HOST`**.
+
+> Keep the Colab tab open while you use the model — the tunnel and the server live
+> only as long as the session. Closing it (or a disconnect) ends the URL; just re-run
+> section B to get a fresh one. **You never retrain** — the model is in Drive.
+
+---
+
+## B) Later — reuse the model (no training)
+
+1. Open the same notebook, **GPU not even required** (Ollama can serve on CPU).
+2. Run the **"Reuse the model from Drive"** cell near the top → mounts Drive, copies the
+   saved GGUF back, sets `OUTPUT_DIR`/`OLLAMA_MODEL`.
+3. Jump to **section 9** and run the Ollama cell + the Cloudflare tunnel cell.
+4. Copy the new `https://....trycloudflare.com` URL (it changes each session).
+
+---
+
+## Point the Main Engine at it
+From `main-engine/`, give the client the tunnel URL and call it:
 
 ```powershell
-# from main-engine/
-$env:OLLAMA_HOST = "https://xxxx.ngrok-free.app"   # the ngrok URL
+$env:OLLAMA_HOST = "https://xxxx.trycloudflare.com"   # from the notebook
 python -m member2.serve.ollama_client --model pentest-qwen
 ```
 
-`member2/serve/ollama_client.py` sends prompts built by
-`member2/rag/prompt_builder.py` to that endpoint. (It also has a `--mock` flag so
-the rest of the pipeline runs without the GPU model.)
+`serve/ollama_client.py` sends prompts from `rag/prompt_builder.py` to that URL.
+(`--mock` still runs the pipeline with no model, for offline tests.)
+
+---
+
+## Proof it worked (for your evaluation)
+- Training **loss trending down** (screenshot the log).
+- **Smoke-test output**: reasoning + Frida hook + remediation patch for an unseen finding.
+- The tunnel cell's **`/api/tags`** lists `pentest-qwen`.
+- The Main Engine client returns a real answer (`used_model: True`).
 
 ---
 
 ## Common snags
-- **`nvidia-smi` not found / CUDA errors:** the GPU runtime isn't on → step 2, then
-  **Runtime → Restart and run all**.
-- **Colab disconnects mid-train:** free tier has idle limits. Keep the tab active;
-  if it drops, re-run from the top (training must restart).
-- **Out of memory on the 7B model:** stay on the default **3B** base for a T4.
-- **ngrok "authentication failed":** the authtoken line still has the placeholder —
-  paste your real token.
-- **ngrok URL changes every run:** that's normal on the free tier; re-copy it into
-  `OLLAMA_HOST` each session.
+- **`nvidia-smi` not found:** GPU runtime isn't on → step A2, then *Runtime → Restart and run all*.
+- **Drive popup didn't appear / "mount failed":** re-run the Drive cell and approve access.
+- **Tunnel URL not printed:** re-run the Cloudflare cell (it retries reading the log for ~80s).
+- **Colab disconnects:** free-tier idle/again limits. Re-run section B; model stays in Drive.
+- **Out of memory on 7B:** stay on the default **3B** base for a T4.
+- **GPU usage limit hit:** that's Colab's rolling cap from heavy use — wait it out, or train on
+  **Kaggle** (30 free GPU-hrs/week) with the same notebook.
