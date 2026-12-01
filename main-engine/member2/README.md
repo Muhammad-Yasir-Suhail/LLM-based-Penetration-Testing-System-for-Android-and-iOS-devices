@@ -105,7 +105,7 @@ member2/
   ptg/              Step 4: NetworkX PTG planner
   eval/             Step 5: recon P/R/Jaccard + model_eval (base vs fine-tuned)
   examples/         generated ptg_graph.json and recon_report.json
-  tests/            pytest suite (45 tests)
+  tests/            pytest suite (52 tests)
 ```
 
 ## Dataset: train / held-out eval, real apps, and negatives
@@ -129,7 +129,7 @@ python -m venv .venv && . .venv/Scripts/activate   # or source .venv/bin/activat
 pip install -r member2/requirements.txt
 
 # from the main-engine/ directory:
-python -m pytest member2/tests -q                  # 45 tests
+python -m pytest member2/tests -q                  # 52 tests
 python -m member2.dataset.build_dataset            # writes train + held-out eval
 python -m member2.eval.recon_eval                  # detection P/R/F1/Jaccard
 python -m member2.eval.model_eval --gold           # scorer sanity on the held-out set

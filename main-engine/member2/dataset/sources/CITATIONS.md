@@ -38,6 +38,19 @@ Artifact: https://github.com/Mobile-IoT-Security-Lab/OWApp-Benchmarking-Suite (M
 - InsecureBankv2 — https://github.com/dineshshetty/Android-InsecureBankv2
 - AndroGoat — https://github.com/satishpatnayak/AndroGoat
 
+## Frida script corpora (for the Frida repair dataset)
+Real, permissively-licensed Frida scripts used as the correct-script corpus for the
+error-driven repair dataset (see `BUILD_FRIDA_DATASET.md`).
+
+- 0xdea/frida-scripts — MIT — https://github.com/0xdea/frida-scripts
+- zengfr/frida-codeshare-scripts — Apache-2.0 — https://github.com/zengfr/frida-codeshare-scripts
+- Frida CodeShare (per-script authors) — https://codeshare.frida.re/
+
+The repair pairs themselves are constructed by documented **fault injection** over these
+real scripts (standard mutation-based program-repair methodology), validated on a held-out
+set of **real fix commits** mined from the repos above. No public broken→fixed Frida
+dataset exists.
+
 ## Supporting standards / techniques (for the Frida-hook layer)
 - OWASP Mobile Application Security (MASVS / MASTG) — https://mas.owasp.org/
 - Frida dynamic instrumentation — https://frida.re/  (community scripts: https://codeshare.frida.re/)
