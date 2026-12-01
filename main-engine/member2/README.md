@@ -105,7 +105,7 @@ member2/
   ptg/              Step 4: NetworkX PTG planner
   eval/             Step 5: recon P/R/Jaccard + model_eval (base vs fine-tuned)
   examples/         generated ptg_graph.json and recon_report.json
-  tests/            pytest suite (39 tests)
+  tests/            pytest suite (45 tests)
 ```
 
 ## Dataset: train / held-out eval, real apps, and negatives
@@ -120,6 +120,8 @@ member2/
 
 Real findings use the authentic class names from `eval/ground_truth/*.truth.json`.
 
+**Real, cited public sources** (see `dataset/sources/` + `CITATIONS.md`): the Android violation→fix dataset (Braconaro & Losiouk, CODASPY 2025) supplies real `vulnerable_snippet→fix` repair pairs, and the OWApp Benchmark (Ferrari et al., IEEE EuroS&PW 2025, MIT) supplies real OWASP-MASTG vulnerable apps. Build the sourced core with `python -m member2.dataset.build_real_dataset` (see `sources/BUILD_REAL_DATASET.md`); the synthetic generator is a labelled augmentation on top.
+
 ## Run it
 
 ```bash
@@ -127,7 +129,7 @@ python -m venv .venv && . .venv/Scripts/activate   # or source .venv/bin/activat
 pip install -r member2/requirements.txt
 
 # from the main-engine/ directory:
-python -m pytest member2/tests -q                  # 39 tests
+python -m pytest member2/tests -q                  # 45 tests
 python -m member2.dataset.build_dataset            # writes train + held-out eval
 python -m member2.eval.recon_eval                  # detection P/R/F1/Jaccard
 python -m member2.eval.model_eval --gold           # scorer sanity on the held-out set
