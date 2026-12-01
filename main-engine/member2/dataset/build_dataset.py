@@ -31,6 +31,7 @@ from member2.rag.store import RagStore
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(HERE, "dataset_ast_hooks.jsonl")
+EVAL_OUT = os.path.join(HERE, "dataset_ast_hooks.eval.jsonl")
 
 # Fictitious target apps, so examples vary in package/class naming.
 APPS = [
@@ -43,6 +44,11 @@ APPS = [
     {"pkg": "com.fleetlogix.driver", "prefix": "com.fleetlogix.driver", "domain": "api.fleetlogix.com"},
     {"pkg": "com.quicksnap.social", "prefix": "com.quicksnap.social", "domain": "api.quicksnap.com"},
 ]
+
+# Held-out split by app: the EVAL apps are never used for training, so evaluation on
+# them measures real generalisation rather than memorisation.
+TRAIN_APPS = APPS[:6]
+EVAL_APPS = APPS[6:]
 
 ACTIVITIES = ["LoginActivity", "ProfileActivity", "TransferActivity", "SettingsActivity",
               "PaymentActivity", "AccountActivity", "DashboardActivity", "CheckoutActivity"]
@@ -318,6 +324,40 @@ def _example(store, finding, cot, template_id, remediation, lang) -> dict[str, A
     }
 
 
+def _secure_example(store, finding, cot, note, lang: str = "java") -> dict[str, Any]:
+    """A finding that is actually SECURE: the model should decline to exploit it.
+
+    Teaches restraint (fewer false positives). Keeps the same output schema but marks a
+    ``verdict`` of ``secure`` and uses a no-op hook plus a 'maintain this' remediation.
+    """
+    category = finding["category"]
+    owasp = _owasp_for(category)
+    hook = "// No exploit required - the control is already satisfied; verification only."
+    remediation = f"// SECURE: {note}\n// Maintain this configuration; no change required."
+    instruction = (
+        "Analyse the Android static-analysis finding, reason step by step, and produce a Frida hook that verifies "
+        "or exploits it plus a source-code remediation patch. Cite the OWASP MASVS control."
+    )
+    answer = (
+        f"{cot}\n\nVerdict: SECURE - no exploit needed.\n\nOWASP: {owasp} (satisfied)\n\n"
+        f"Frida hook:\n```javascript\n{hook}\n```\n\nRemediation:\n```{lang}\n{remediation}\n```"
+    )
+    user = f"{instruction}\n\n## Finding\n```json\n{json.dumps(finding, indent=2)}\n```"
+    return {
+        "category": category,
+        "owasp": owasp,
+        "instruction": instruction,
+        "input": finding,
+        "cot": cot,
+        "output": {"verdict": "secure", "frida_hook": hook, "remediation": remediation, "owasp": owasp},
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user},
+            {"role": "assistant", "content": answer},
+        ],
+    }
+
+
 GENERATORS: dict[str, Callable] = {
     "ssl_trustmanagers": gen_ssl,
     "root_detection": gen_root,
@@ -331,42 +371,99 @@ GENERATORS: dict[str, Callable] = {
 }
 
 
-def build(n_target: int = 360, seed: int = 1337, out_path: str = DEFAULT_OUT) -> dict[str, Any]:
-    rng = random.Random(seed)
-    store = RagStore()
+def _generate(store: RagStore, n_target: int, rng: random.Random, apps: list[dict]) -> list[dict[str, Any]]:
+    """Round-robin the categories across ``apps`` until ``n_target`` balanced examples exist."""
     examples: list[dict[str, Any]] = []
     categories = list(GENERATORS.keys())
-    # Round-robin categories across apps until the target is reached, so the dataset is balanced.
     per_cat = max(1, n_target // len(categories))
     for category in categories:
         gen = GENERATORS[category]
         for _ in range(per_cat):
-            app = rng.choice(APPS)
+            app = rng.choice(apps)
             examples.append(gen(store, app, rng))
     # top up to exactly n_target with random categories
     while len(examples) < n_target:
         category = rng.choice(categories)
-        examples.append(GENERATORS[category](store, rng.choice(APPS), rng))
-    rng.shuffle(examples)
+        examples.append(GENERATORS[category](store, rng.choice(apps), rng))
+    return examples
 
+
+def _write(out_path: str, examples: list[dict[str, Any]]) -> None:
     with open(out_path, "w", encoding="utf-8") as f:
         for ex in examples:
             f.write(json.dumps(ex, ensure_ascii=False) + "\n")
 
+
+def _counts(examples: list[dict[str, Any]]) -> dict[str, int]:
     counts: dict[str, int] = {}
     for ex in examples:
         counts[ex["category"]] = counts.get(ex["category"], 0) + 1
-    return {"count": len(examples), "path": out_path, "by_category": counts}
+    return counts
+
+
+def build(n_target: int = 360, seed: int = 1337, out_path: str = DEFAULT_OUT,
+          apps: list[dict] | None = None) -> dict[str, Any]:
+    """Single-file builder (used by the unit tests). Defaults to the full app pool."""
+    rng = random.Random(seed)
+    store = RagStore()
+    examples = _generate(store, n_target, rng, apps or APPS)
+    rng.shuffle(examples)
+    _write(out_path, examples)
+    return {"count": len(examples), "path": out_path, "by_category": _counts(examples)}
+
+
+def build_training_and_eval(seed: int = 1337, train_n: int = 360, eval_n: int = 96,
+                            train_out: str = DEFAULT_OUT, eval_out: str = EVAL_OUT) -> dict[str, Any]:
+    """Canonical builder: a TRAIN split and a held-out EVAL split with disjoint apps.
+
+    TRAIN = synthetic (6 train apps) + real InsecureBankv2 findings + secure/negative cases.
+    EVAL  = synthetic (2 unseen apps) + real AndroGoat findings (a real app never trained on).
+    """
+    from member2.dataset.real_examples import (
+        androgoat_examples, insecurebank_examples, negative_examples,
+    )
+    store = RagStore()
+
+    rng = random.Random(seed)
+    train = _generate(store, train_n, rng, TRAIN_APPS)
+    train += insecurebank_examples(store)
+    train += negative_examples(store)
+    rng.shuffle(train)
+    _write(train_out, train)
+
+    rng2 = random.Random(seed + 1)
+    ev = _generate(store, eval_n, rng2, EVAL_APPS)
+    ev += androgoat_examples(store)
+    rng2.shuffle(ev)
+    _write(eval_out, ev)
+
+    return {
+        "train": {"count": len(train), "path": train_out, "by_category": _counts(train)},
+        "eval": {"count": len(ev), "path": eval_out, "by_category": _counts(ev)},
+    }
 
 
 if __name__ == "__main__":
     import argparse
 
-    ap = argparse.ArgumentParser(description="Build the fine-tuning CoT dataset")
-    ap.add_argument("-n", "--num", type=int, default=360, help="number of examples (300-500 recommended)")
+    ap = argparse.ArgumentParser(description="Build the fine-tuning CoT dataset (train + held-out eval)")
     ap.add_argument("-s", "--seed", type=int, default=1337)
-    ap.add_argument("-o", "--out", default=DEFAULT_OUT)
+    ap.add_argument("--train-n", type=int, default=360, help="synthetic training examples (before real/negative)")
+    ap.add_argument("--eval-n", type=int, default=96, help="synthetic held-out eval examples (before real)")
+    ap.add_argument("--train-out", default=DEFAULT_OUT)
+    ap.add_argument("--eval-out", default=EVAL_OUT)
+    ap.add_argument("--single", action="store_true", help="legacy: one balanced file from all apps")
+    ap.add_argument("-n", "--num", type=int, default=360, help="(with --single) number of examples")
+    ap.add_argument("-o", "--out", default=DEFAULT_OUT, help="(with --single) output path")
     args = ap.parse_args()
-    res = build(args.num, args.seed, args.out)
-    print(f"Wrote {res['count']} examples -> {res['path']}")
-    print("by category:", json.dumps(res["by_category"], indent=2))
+
+    if args.single:
+        res = build(args.num, args.seed, args.out)
+        print(f"Wrote {res['count']} examples -> {res['path']}")
+        print("by category:", json.dumps(res["by_category"], indent=2))
+    else:
+        res = build_training_and_eval(args.seed, args.train_n, args.eval_n, args.train_out, args.eval_out)
+        print(f"TRAIN: {res['train']['count']} -> {res['train']['path']}")
+        print("  by category:", json.dumps(res["train"]["by_category"]))
+        print(f"EVAL (held out): {res['eval']['count']} -> {res['eval']['path']}")
+        print("  by category:", json.dumps(res["eval"]["by_category"]))
