@@ -46,15 +46,29 @@ class Emulator:
         self.wait_for_boot(boot_timeout)
 
     def wait_for_boot(self, timeout: float = 240) -> None:
+        """Poll until Android reports boot completed.
+
+        Uses many short checks instead of one long `adb wait-for-device`:
+        after a snapshot load the adb link drops for a few seconds, and a long
+        blocking call can hang or time out even though the emulator is fine.
+        """
         deadline = self._clock() + timeout
-        self.adb.run("wait-for-device", timeout=timeout, check=False)
+        tries = 0
         while self._clock() < deadline:
-            if self.adb.is_boot_completed():
-                # let the launcher settle and disable animations (stable UI taps)
-                for key in ("window_animation_scale", "transition_animation_scale",
-                            "animator_duration_scale"):
-                    self.adb.shell("settings", "put", "global", key, "0", check=False)
-                return
+            tries += 1
+            try:
+                state = self.adb.run("get-state", timeout=5, check=False).text.strip()
+                if state == "device" and self.adb.is_boot_completed():
+                    # let the launcher settle and disable animations (stable UI taps)
+                    for key in ("window_animation_scale", "transition_animation_scale",
+                                "animator_duration_scale"):
+                        self.adb.shell("settings", "put", "global", key, "0", check=False)
+                    return
+                if state in ("offline", "unauthorized", "") and tries % 3 == 0:
+                    # a dropped adb link after a snapshot load is revived by reconnecting
+                    self.adb.transport(["reconnect", "offline"], 10)
+            except AdbError:
+                pass          # adb busy or link still coming back: keep polling
             self._sleep(2)
         raise AdbError(f"emulator {self.avd_name} did not finish booting in {timeout}s")
 
@@ -77,7 +91,7 @@ class Emulator:
         res = self.adb.run("emu", "avd", "snapshot", "load", name, timeout=120, check=False)
         if "OK" not in res.text:
             raise AdbError(f"snapshot load failed: {res.text.strip()}")
-        self.wait_for_boot(60)
+        self.wait_for_boot(120)
 
     def reset_app(self, package: str) -> None:
         """Cheap per-test reset: stop the app and wipe its data."""
