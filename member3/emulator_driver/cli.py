@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 
 from .adb import Adb
 from .emulator import Emulator
@@ -24,6 +25,7 @@ def main(argv=None) -> int:
     s.add_argument("--scope", default=None, help="path to scope.yaml")
     s.add_argument("--headless", action="store_true")
     s.add_argument("--out", default="screen_graph.json")
+    s.add_argument("--verbose", action="store_true", help="log every driver decision")
 
     f = sub.add_parser("scope-check", help="check hosts against scope.yaml")
     f.add_argument("--scope", required=True)
@@ -42,7 +44,10 @@ def main(argv=None) -> int:
     emu.start(headless=a.headless)
     try:
         emu.install_and_launch(a.apk, a.package)
-        ui = UiDriver(emu.adb, scope)
+        emu.reset_app(a.package)            # clean start, so runs are comparable
+        emu.adb.launch(a.package)
+        time.sleep(8)                       # let the first screen and any dialogs appear
+        ui = UiDriver(emu.adb, scope, verbose=a.verbose)
         ui.dismiss_permission_dialogs()
         if a.user and a.password:
             ui.fill_login(a.user, a.password)
