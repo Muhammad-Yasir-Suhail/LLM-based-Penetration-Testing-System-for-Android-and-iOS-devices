@@ -1,0 +1,11 @@
+# Hosts that belong to the app under test (its own backend).
+# Leave `allow` empty to only drop the known third parties.
+app_package: com.android.insecurebankv2
+allow:
+  - "10.0.2.2"            # host machine as seen from the emulator (local test backend)
+  - "*.insecurebank.local"
+# extra hosts to drop in addition to the built-in list
+# (Firebase, Stripe, Google Analytics, DoubleClick, Facebook, Sentry, ...)
+deny:
+  - "*.example-ads.com"
+use_default_deny: true
