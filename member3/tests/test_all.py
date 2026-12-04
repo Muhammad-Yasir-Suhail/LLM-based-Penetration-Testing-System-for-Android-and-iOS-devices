@@ -398,3 +398,41 @@ def test_old_sdk_compat_dialog_gets_ok_not_check_for_update():
     assert len(g["screens"]) == 1
     taps = [c[3:5] for c in dev.log if c[:3] == ["shell", "input", "tap"]]
     assert ["200", "640"] not in taps              # never the "Check for update" button
+
+
+def test_explore_continues_when_first_back_only_closes_keyboard():
+    """Real AndroGoat bug: Back on a form screen only hid the keyboard, so the
+    driver thought it was lost and stopped exploring the remaining siblings."""
+    home = [node(BTN, "Storage", "com.bank.app:id/a", clickable=True, bounds=(0, 0, 200, 100)),
+            node(BTN, "Input", "com.bank.app:id/b", clickable=True, bounds=(0, 200, 200, 300))]
+    form = [node(EDIT, "", "com.bank.app:id/f", bounds=(0, 0, 200, 100)),
+            node(BTN, "Save", "com.bank.app:id/save", clickable=True, bounds=(0, 200, 200, 300))]
+    other = [node(BTN, "Check", "com.bank.app:id/c", clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"home": home, "form": form, "other": other},
+                     {("home", "com.bank.app:id/a"): "form", ("home", "com.bank.app:id/b"): "other"}, "home")
+    dev.swallow_back = {"form"}
+    g = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None).explore()
+    assert {"Storage", "Input"} <= {e[1] for e in g["edges"]}
+    assert len(g["screens"]) == 3
+
+
+def test_explore_survives_screen_that_replaces_itself_and_keyboard():
+    """Real AndroGoat bug: SET PIN -> VERIFY PIN replaces itself, so Back from
+    VERIFY PIN lands on the main menu. The driver kept pressing Back, left the
+    app, and lost the remaining main-menu items."""
+    home = [node(BTN, "Set", "com.bank.app:id/set", clickable=True, bounds=(0, 0, 200, 100)),
+            node(BTN, "Other", "com.bank.app:id/oth", clickable=True, bounds=(0, 200, 200, 300))]
+    setp = [node(BTN, "Next", "com.bank.app:id/next", clickable=True, bounds=(0, 0, 200, 100))]
+    ver = [node(EDIT, "", "com.bank.app:id/pin", bounds=(0, 0, 200, 100)),
+           node(BTN, "Verify", "com.bank.app:id/ver", clickable=True, bounds=(0, 200, 200, 300))]
+    inv = [node(BTN, "Download", "com.bank.app:id/dl", clickable=True, bounds=(0, 0, 200, 100))]
+    oth = [node(BTN, "Check", "com.bank.app:id/chk", clickable=True, bounds=(0, 0, 200, 100))]
+    launcher = [node(BTN, "App", "l:id/x", pkg="com.launcher", clickable=True, bounds=(0, 0, 100, 100))]
+    dev = FakeDevice({"home": home, "set": setp, "ver": ver, "inv": inv, "oth": oth, "launcher": launcher},
+                     {("home", "com.bank.app:id/set"): "set", ("set", "com.bank.app:id/next"): "~ver",
+                      ("ver", "com.bank.app:id/ver"): "inv", ("home", "com.bank.app:id/oth"): "oth"}, "home")
+    dev.stack = ["launcher", "home"]            # one more Back would leave the app
+    dev.swallow_back = {"ver"}
+    g = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None).explore()
+    assert {"Set", "Other"} <= {e[1] for e in g["edges"]}
+    assert dev.current == "home"

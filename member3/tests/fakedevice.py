@@ -27,6 +27,8 @@ class FakeDevice:
         self.boot_after = 0
         self.install_ok = True
         self.launch_to = None       # screen shown after `monkey` launch
+        self.swallow_back = set()   # screens whose first Back only closes the keyboard
+        self._pending = set()
 
     @property
     def current(self):
@@ -56,9 +58,17 @@ class FakeDevice:
             x, y = int(a[3]), int(a[4])
             nxt = self.links.get((self.current, self._hit(x, y)))
             if nxt:
+                if nxt.startswith("~"):          # activity that finish()es itself
+                    nxt = nxt[1:]
+                    self.stack.pop()
                 self.stack.append(nxt)
+                if nxt in self.swallow_back:
+                    self._pending.add(nxt)
             return ok()
         if a[:3] == ["shell", "input", "keyevent"] and a[3] == "KEYCODE_BACK":
+            if self.current in self._pending:
+                self._pending.discard(self.current)
+                return ok()
             if len(self.stack) > 1:
                 self.stack.pop()
             return ok()
