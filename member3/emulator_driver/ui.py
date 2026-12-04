@@ -347,6 +347,36 @@ class UiDriver:
             root = self.snapshot()
             return screen_fingerprint(root, self.app_package(root)), root
 
+        path: list[str] = []            # fingerprints of the screens we came through
+
+        def go_back_to(fp: str, tries: int = 3) -> bool:
+            """Get back to `fp` using Back. The first Back may only close the
+            soft keyboard, and some screens finish() themselves, so Back can
+            land on an ancestor instead. In that case return False without
+            pressing more (an extra Back would leave the app)."""
+            now, _ = current()
+            if now == fp:
+                return True
+            if now in path:
+                return False                    # already unwound to an ancestor
+            for i in range(tries):
+                self.adb.back()
+                self._sleep(self.settle)
+                now, root = current()
+                if now == fp:
+                    return True
+                if now in path:
+                    self._log(f"Back landed on ancestor {now}; unwinding")
+                    return False
+                pkg = self.app_package(root)
+                if self.scope and not self.scope.package_in_scope(pkg):
+                    self._log(f"Back left the app ({pkg!r}); relaunching")
+                    self.bring_app_to_front()
+                    now, _ = current()
+                    return now == fp
+                self._log(f"after Back #{i + 1} still on {now}, wanted {fp}")
+            return False
+
         def visit(depth: int) -> None:
             fp, root = current()
             if fp in screens or len(screens) >= max_screens:
@@ -368,20 +398,22 @@ class UiDriver:
                            "edit_fields": [f.res_id or f.desc for f in self.edit_fields(root)]}
             if depth >= max_depth:
                 return
-            for t in targets[:max_taps_per_screen]:
-                if len(screens) >= max_screens:
-                    return
-                self.tap_node(t)
-                self.dismiss_permission_dialogs(1)
-                new_fp, _ = current()
-                if new_fp != fp:
-                    edges.append((fp, t.label, new_fp))
-                    visit(depth + 1)
-                    self.adb.back()
-                    self._sleep(self.settle)
-                    back_fp, _ = current()
-                    if back_fp != fp:          # could not get back: stop this branch
+            path.append(fp)
+            try:
+                for t in targets[:max_taps_per_screen]:
+                    if len(screens) >= max_screens:
                         return
+                    self.tap_node(t)
+                    self.dismiss_permission_dialogs(1)
+                    new_fp, _ = current()
+                    if new_fp != fp:
+                        edges.append((fp, t.label, new_fp))
+                        visit(depth + 1)
+                        if not go_back_to(fp):     # lost: stop this branch
+                            self._log(f"could not return to {fp}; stopping this branch")
+                            return
+            finally:
+                path.pop()
 
         self.bring_app_to_front()
         visit(0)
