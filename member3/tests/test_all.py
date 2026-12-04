@@ -305,3 +305,96 @@ def test_fingerprint_ignores_status_bar_changes():
     a = parse_hierarchy(screen_xml([node(BTN, "9:01", "systemui:id/clock", pkg="com.android.systemui", clickable=True), app]))
     b = parse_hierarchy(screen_xml([app]))
     assert screen_fingerprint(a, "com.bank.app") == screen_fingerprint(b, "com.bank.app")
+
+
+def test_wait_for_boot_survives_dropped_adb_link_after_snapshot_load():
+    """Real emulator: right after `snapshot load` adb is offline / times out for a while."""
+    dev = login_screens()
+    calls = {"n": 0}
+
+    def flaky(args, timeout):
+        a = [x for x in args if x not in ("-s", "emulator-5554")]
+        if a[:1] == ["get-state"]:
+            calls["n"] += 1
+            if calls["n"] <= 2:
+                raise AdbError("adb get-state timed out")      # link dropped
+            if calls["n"] == 3:
+                return Result(0, b"offline\n", b"")
+            return Result(0, b"device\n", b"")
+        if a[:1] == ["reconnect"]:
+            return Result(0, b"", b"")
+        return dev(args, timeout)
+
+    t = [0.0]
+    emu = Emulator("X", adb=Adb(serial="emulator-5554", transport=flaky),
+                   popen=lambda *a, **k: None,
+                   sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    emu.wait_for_boot(60)                  # must not raise
+    assert calls["n"] >= 4
+
+
+def test_anr_popup_over_permission_screen_is_handled_with_wait_not_close():
+    anr = [node("android.widget.TextView", "System UI isn't responding", "android:id/alertTitle",
+                pkg="com.android.systemui", bounds=(0, 300, 900, 400)),
+           node(BTN, "Close app", "android:id/aerr_close", pkg="com.android.systemui",
+                clickable=True, bounds=(0, 450, 900, 520)),
+           node(BTN, "Wait", "android:id/aerr_wait", pkg="com.android.systemui",
+                clickable=True, bounds=(0, 540, 900, 610))]
+    perm = [node("android.widget.TextView", "Choose what to allow InsecureBankv2 to access", "x:id/t",
+                 pkg="com.google.android.permissioncontroller", bounds=(0, 0, 900, 100)),
+            node(BTN, "Continue", "x:id/cont", pkg="com.google.android.permissioncontroller",
+                 clickable=True, bounds=(500, 700, 900, 780))]
+    app = [node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"anr": anr, "perm": perm, "app": app},
+                     {("anr", "android:id/aerr_wait"): "perm", ("perm", "x:id/cont"): "app"}, "anr")
+    ui = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None)
+    g = ui.explore()
+    assert dev.current == "app"
+    assert not any(c[:3] == ["shell", "input", "tap"] and c[3:5] == ["450", "485"] for c in dev.log)  # never Close app
+    assert len(g["screens"]) == 1
+
+
+def test_explore_relaunches_app_when_launcher_is_showing():
+    """Real bug: the home screen (launcher) was in front, so explore returned 0 screens."""
+    launcher = [node("android.widget.TextView", "Play Store", "l:id/icon",
+                     pkg="com.google.android.apps.nexuslauncher", clickable=True, bounds=(0, 0, 100, 100))]
+    app = [node(EDIT, "", "com.bank.app:id/username", bounds=(100, 300, 900, 400)),
+           node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True, bounds=(100, 600, 900, 700))]
+    dev = FakeDevice({"launcher": launcher, "login": app}, {}, "launcher")
+    dev.launch_to = "login"
+    ui = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None)
+    g = ui.explore()
+    assert dev.current == "login"
+    assert len(g["screens"]) == 1
+    assert list(g["screens"].values())[0]["package"] == "com.bank.app"
+
+
+def test_out_of_scope_first_screen_does_not_press_back_and_close_the_app():
+    other = [node(BTN, "Open", "x:id/o", pkg="com.some.other", clickable=True, bounds=(0, 0, 100, 100))]
+    dev = FakeDevice({"other": other}, {}, "other")
+    UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None).explore()
+    assert ["shell", "input", "keyevent", "KEYCODE_BACK"] not in dev.log
+
+
+def test_verbose_logs_decisions(capsys):
+    dev = login_screens()
+    UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None, verbose=True).explore()
+    out = capsys.readouterr().out
+    assert "[driver] foreground package" in out and "screen" in out
+
+
+def test_old_sdk_compat_dialog_gets_ok_not_check_for_update():
+    """Real dialog on Android 17 for InsecureBankv2: package 'android', buttons 'Check for update' / 'OK'."""
+    d = [node("android.widget.TextView",
+              "This app was built for an older version of Android. It might not work properly.",
+              "android:id/message", pkg="android", bounds=(0, 300, 900, 500)),
+         node(BTN, "Check for update", "android:id/button3", pkg="android", clickable=True, bounds=(0, 600, 400, 680)),
+         node(BTN, "OK", "android:id/button1", pkg="android", clickable=True, bounds=(500, 600, 900, 680))]
+    app = [node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"dlg": d, "app": app}, {("dlg", "android:id/button1"): "app"}, "dlg")
+    ui = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None)
+    g = ui.explore()
+    assert dev.current == "app"
+    assert len(g["screens"]) == 1
+    taps = [c[3:5] for c in dev.log if c[:3] == ["shell", "input", "tap"]]
+    assert ["200", "640"] not in taps              # never the "Check for update" button

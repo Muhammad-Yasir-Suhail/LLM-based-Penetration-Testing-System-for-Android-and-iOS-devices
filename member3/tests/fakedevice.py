@@ -26,6 +26,7 @@ class FakeDevice:
         self.typed = []
         self.boot_after = 0
         self.install_ok = True
+        self.launch_to = None       # screen shown after `monkey` launch
 
     @property
     def current(self):
@@ -37,6 +38,11 @@ class FakeDevice:
             a = a[2:]
         self.log.append(a)
         ok = lambda s="": Result(0, s.encode(), b"")
+        if a[:3] == ["shell", "monkey", "-p"] and self.launch_to:
+            self.stack = [self.launch_to]
+            return ok("Events injected: 1\n")
+        if a[:1] == ["get-state"]:
+            return ok("device\n")
         if a[:1] == ["devices"]:
             return ok("List of devices attached\nemulator-5554\tdevice\n")
         if a[:3] == ["shell", "getprop", "sys.boot_completed"]:
