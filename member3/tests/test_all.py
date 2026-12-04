@@ -1,0 +1,307 @@
+import pytest
+from emulator_driver import Adb, AdbError, Emulator, ScopeFilter, UiDriver, parse_hierarchy
+from emulator_driver.ui import screen_fingerprint
+from emulator_driver.adb import Result
+from tests.fakedevice import FakeDevice, node, screen_xml
+
+EDIT = "android.widget.EditText"
+BTN = "android.widget.Button"
+
+
+def login_screens():
+    login = [
+        node(EDIT, "", "com.bank.app:id/username", bounds=(100, 300, 900, 400)),
+        node(EDIT, "", "com.bank.app:id/password", password=True, bounds=(100, 450, 900, 550)),
+        node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True, bounds=(100, 600, 900, 700)),
+    ]
+    home = [
+        node(BTN, "Transfer", "com.bank.app:id/transfer", clickable=True, bounds=(100, 200, 900, 300)),
+        node(BTN, "Statements", "com.bank.app:id/stmts", clickable=True, bounds=(100, 350, 900, 450)),
+        node(BTN, "Log out", "com.bank.app:id/logout", clickable=True, bounds=(100, 500, 900, 600)),
+    ]
+    transfer = [node(EDIT, "", "com.bank.app:id/amount", bounds=(100, 200, 900, 300)),
+                node(BTN, "Send", "com.bank.app:id/send", clickable=True, bounds=(100, 400, 900, 500))]
+    stmts = [node("android.widget.TextView", "Statements", "com.bank.app:id/title", bounds=(0, 0, 900, 100)),
+             node(BTN, "Export", "com.bank.app:id/export", clickable=True, bounds=(100, 200, 900, 300))]
+    other = [node(BTN, "Open", "x:id/open", pkg="com.google.android.gms", clickable=True, bounds=(100, 200, 900, 300))]
+    screens = {"login": login, "home": home, "transfer": transfer, "stmts": stmts, "other": other}
+    links = {("login", "com.bank.app:id/login_btn"): "home",
+             ("home", "com.bank.app:id/transfer"): "transfer",
+             ("home", "com.bank.app:id/stmts"): "stmts",
+             ("stmts", "com.bank.app:id/export"): "other"}
+    return FakeDevice(screens, links, "login")
+
+
+def mk(dev):
+    return Adb(serial="emulator-5554", transport=dev)
+
+
+# ---------- parsing ----------
+def test_parse_and_find():
+    dev = login_screens()
+    root = parse_hierarchy(dev.screens["login"] and screen_xml(dev.screens["login"]))
+    ui = UiDriver(mk(dev), sleep=lambda s: None)
+    assert len(ui.edit_fields(root)) == 2
+    assert ui.find(root, text="login").center == (500, 650)
+    assert ui.find(root, text="nothing") is None
+
+
+def test_fingerprint_ignores_text_changes():
+    a = parse_hierarchy(screen_xml([node(BTN, "Balance 10", "r:id/b", clickable=True)]))
+    b = parse_hierarchy(screen_xml([node(BTN, "Balance 99", "r:id/b", clickable=True)]))
+    c = parse_hierarchy(screen_xml([node(BTN, "x", "r:id/other", clickable=True)]))
+    assert screen_fingerprint(a) == screen_fingerprint(b) != screen_fingerprint(c)
+
+
+# ---------- login ----------
+def test_fill_login_goes_to_home():
+    dev = login_screens()
+    ui = UiDriver(mk(dev), sleep=lambda s: None)
+    assert ui.fill_login("jack", "Jack@123!") is True
+    assert dev.typed == ["jack", "Jack@123\\!"]      # shell metachar escaped
+    assert dev.current == "home"
+
+
+def test_fill_login_no_form_returns_false():
+    dev = login_screens()
+    dev.stack = ["home"]
+    assert UiDriver(mk(dev), sleep=lambda s: None).fill_login("a", "b") is False
+
+
+def test_text_escapes_spaces():
+    dev = login_screens()
+    mk(dev).text("hello world")
+    assert dev.typed == ["hello%sworld"]
+
+
+# ---------- exploration ----------
+def test_explore_builds_graph_and_skips_dangerous_and_out_of_scope():
+    dev = login_screens()
+    dev.stack = ["home"]
+    ui = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None)
+    g = ui.explore()
+    labels = {e[1] for e in g["edges"]}
+    assert {"Transfer", "Statements"} <= labels
+    assert "Log out" not in labels                    # dangerous, never tapped
+    assert not any(s["package"] == "com.google.android.gms" for s in g["screens"].values())
+    assert len(g["screens"]) >= 3
+    assert dev.current == "home"                      # returned to where it started
+
+
+def test_explore_respects_max_screens():
+    dev = login_screens()
+    dev.stack = ["home"]
+    g = UiDriver(mk(dev), sleep=lambda s: None).explore(max_screens=2)
+    assert len(g["screens"]) <= 2
+
+
+# ---------- permission dialogs ----------
+def test_permission_dialog_dismissed():
+    perm = [node(BTN, "Allow", "com.android.permissioncontroller:id/permission_allow_button",
+                 pkg="com.google.android.permissioncontroller", clickable=True, bounds=(0, 0, 200, 100))]
+    app = [node(BTN, "Go", "com.bank.app:id/go", clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"perm": perm, "app": app},
+                     {("perm", "com.android.permissioncontroller:id/permission_allow_button"): "app"}, "perm")
+    ui = UiDriver(mk(dev), sleep=lambda s: None)
+    assert ui.dismiss_permission_dialogs() == 1
+    assert dev.current == "app"
+
+
+# ---------- vision fallback ----------
+def test_vision_fallback_used_when_not_in_tree():
+    dev = login_screens()
+    dev.stack = ["stmts"]
+    calls = []
+    ui = UiDriver(mk(dev), sleep=lambda s: None,
+                  vision_locator=lambda png, target: calls.append(target) or (500, 250))
+    assert ui.tap_text("Download PDF") is True        # not in the tree
+    assert calls == ["Download PDF"]
+    assert dev.current == "other"                     # tap at (500,250) hit Export
+
+
+# ---------- adb / emulator ----------
+def test_install_failure_raises():
+    dev = login_screens()
+    dev.install_ok = False
+    with pytest.raises(AdbError):
+        mk(dev).install("app.apk")
+
+
+def test_failed_command_raises():
+    bad = Adb(transport=lambda a, t: Result(1, b"", b"error: no devices"))
+    with pytest.raises(AdbError, match="no devices"):
+        bad.shell("ls")
+
+
+def test_emulator_waits_for_boot_and_snapshots():
+    dev = login_screens()
+    dev.boot_after = 2
+    started = []
+
+    class P:
+        def wait(self, timeout=None): return 0
+        def kill(self): pass
+
+    t = [0.0]
+    emu = Emulator("Pixel_6", adb=mk(dev), popen=lambda cmd, **k: started.append(cmd) or P(),
+                   sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    emu.start(headless=True, boot_timeout=30)
+    assert "-no-window" in started[0] and "Pixel_6" in started[0]
+    emu.save_snapshot("clean")
+    emu.load_snapshot("clean")
+    emu.stop()
+    assert ["emu", "avd", "snapshot", "save", "clean"] in dev.log
+
+
+def test_emulator_boot_timeout():
+    dev = login_screens()
+    dev.boot_after = 10**6
+    t = [0.0]
+    emu = Emulator("X", adb=mk(dev), popen=lambda *a, **k: None,
+                   sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    with pytest.raises(AdbError, match="booting"):
+        emu.wait_for_boot(10)
+
+
+# ---------- scope filter ----------
+def test_scope_default_drops_third_parties():
+    s = ScopeFilter()
+    for h in ["firebaseio.com", "x.firebaseio.com", "api.stripe.com",
+              "www.google-analytics.com", "ssl.google-analytics.com", "app-measurement.com"]:
+        assert not s.host_in_scope(h), h
+    assert s.host_in_scope("api.mybank.com")
+
+
+def test_scope_allow_list_and_deny_wins():
+    s = ScopeFilter(allow=["*.mybank.com", "10.0.2.2"])
+    assert s.host_in_scope("api.mybank.com")
+    assert s.host_in_scope("mybank.com")
+    assert s.host_in_scope("10.0.2.2:8888")
+    assert not s.host_in_scope("evil.com")
+    s2 = ScopeFilter(allow=["*"])
+    assert not s2.host_in_scope("api.stripe.com")      # deny still wins
+
+
+def test_scope_urls_and_filter_hosts():
+    s = ScopeFilter(allow=["*.mybank.com"])
+    assert s.url_in_scope("https://api.mybank.com/v1/login?x=1")
+    assert not s.url_in_scope("https://js.stripe.com/v3/")
+    assert s.url_in_scope("api.mybank.com/path")
+    keep, drop = s.filter_hosts(["a.mybank.com", "b.stripe.com"])
+    assert keep == ["a.mybank.com"] and drop == ["b.stripe.com"]
+    assert not s.host_in_scope("")
+
+
+def test_scope_packages():
+    assert ScopeFilter(app_package="com.bank.app").package_in_scope("com.bank.app")
+    assert not ScopeFilter(app_package="com.bank.app").package_in_scope("com.android.chrome")
+    assert not ScopeFilter().package_in_scope("com.google.android.gms")
+    assert ScopeFilter().package_in_scope("com.bank.app")
+
+
+def test_scope_yaml(tmp_path):
+    p = tmp_path / "s.yaml"
+    p.write_text("allow: ['*.mybank.com']\ndeny: ['*.ads.com']\napp_package: com.bank.app\n")
+    s = ScopeFilter.from_yaml(str(p))
+    assert s.host_in_scope("api.mybank.com") and not s.host_in_scope("x.ads.com")
+    assert s.app_package == "com.bank.app"
+    assert not s.host_in_scope("x.stripe.com")
+
+
+def test_mitm_addon_kills_out_of_scope():
+    from emulator_driver.scope import mitmproxy_addon
+
+    class Req: pretty_host = "api.stripe.com"
+    class Flow:
+        request = Req()
+        killed = False
+        def kill(self): self.killed = True
+    addon = mitmproxy_addon(ScopeFilter())
+    f = Flow(); addon.request(f)
+    assert f.killed and addon.dropped == 1
+
+
+# ---------- regressions found on the real emulator ----------
+def test_dump_ui_retries_on_null_root_node():
+    dev = login_screens()
+    real = dev.__call__
+    state = {"n": 0}
+
+    def flaky(args, timeout):
+        a = [x for x in args if x not in ("-s", "emulator-5554")]
+        if a[:3] == ["exec-out", "uiautomator", "dump"]:
+            state["n"] += 1
+            if state["n"] <= 3:
+                return Result(0, b"ERROR: null root node returned by UiTestAutomationBridge.\n", b"")
+        return real(args, timeout)
+
+    adb = Adb(serial="emulator-5554", transport=flaky, sleep=lambda s: None)
+    assert "<hierarchy" in adb.dump_ui()
+    assert state["n"] == 4
+
+
+def test_dump_ui_gives_up_with_clear_error():
+    bad = Adb(transport=lambda a, t: Result(0, b"ERROR: null root node", b""), sleep=lambda s: None)
+    with pytest.raises(AdbError, match="after 3 tries"):
+        bad.dump_ui(attempts=3)
+
+
+def test_install_auto_bypasses_old_target_sdk():
+    seen = []
+
+    def t(args, timeout):
+        seen.append(list(args))
+        if "--bypass-low-target-sdk-block" in args:
+            return Result(0, b"Performing Streamed Install\nSuccess\n", b"")
+        return Result(1, b"", b"Failure [INSTALL_FAILED_DEPRECATED_SDK_VERSION: ...]")
+
+    Adb(transport=t).install("old.apk")
+    assert len(seen) == 2 and "--bypass-low-target-sdk-block" in seen[1]
+
+
+def test_grouped_permission_screen_with_continue_is_dismissed():
+    perm = [node("android.widget.TextView", "Choose what to allow InsecureBankv2 to access", "x:id/t",
+                 pkg="com.google.android.permissioncontroller", bounds=(0, 0, 900, 100)),
+            node(BTN, "Cancel", "x:id/cancel", pkg="com.google.android.permissioncontroller",
+                 clickable=True, bounds=(0, 600, 300, 700)),
+            node(BTN, "Continue", "x:id/cont", pkg="com.google.android.permissioncontroller",
+                 clickable=True, bounds=(500, 600, 900, 700))]
+    app = [node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"perm": perm, "app": app}, {("perm", "x:id/cont"): "app"}, "perm")
+    ui = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None)
+    g = ui.explore()
+    assert dev.current == "app"
+    assert len(g["screens"]) == 1                    # explored the app, not the system screen
+    assert list(g["screens"].values())[0]["package"] == "com.bank.app"
+
+
+def test_cancel_is_never_tapped_on_permission_screen():
+    perm = [node(BTN, "Cancel", "x:id/cancel", pkg="com.google.android.permissioncontroller",
+                 clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"perm": perm}, {}, "perm")
+    assert UiDriver(mk(dev), sleep=lambda s: None).dismiss_permission_dialogs() == 0
+
+
+def test_status_bar_in_dump_does_not_hide_the_app():
+    """Real Android dumps list com.android.systemui (status bar) alongside the app."""
+    status = node("android.widget.FrameLayout", "", "com.android.systemui:id/status_bar",
+                  pkg="com.android.systemui", bounds=(0, 0, 900, 60))
+    clock = node("android.widget.TextView", "9:01", "com.android.systemui:id/clock",
+                 pkg="com.android.systemui", clickable=True, bounds=(0, 0, 100, 60))
+    app = [node(EDIT, "", "com.bank.app:id/username", bounds=(100, 300, 900, 400)),
+           node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True, bounds=(100, 600, 900, 700))]
+    dev = FakeDevice({"login": [status, clock] + app, "home": [status, clock, node(BTN, "Transfer", "com.bank.app:id/t", clickable=True, bounds=(100, 200, 900, 300))]},
+                     {("login", "com.bank.app:id/login_btn"): "home"}, "login")
+    ui = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None)
+    g = ui.explore()
+    assert len(g["screens"]) >= 2
+    labels = [l for s in g["screens"].values() for l in s["labels"]]
+    assert "9:01" not in labels                      # status bar clock is not an app button
+    assert all(s["package"] == "com.bank.app" for s in g["screens"].values())
+
+
+def test_fingerprint_ignores_status_bar_changes():
+    app = node(BTN, "Login", "com.bank.app:id/login_btn", clickable=True)
+    a = parse_hierarchy(screen_xml([node(BTN, "9:01", "systemui:id/clock", pkg="com.android.systemui", clickable=True), app]))
+    b = parse_hierarchy(screen_xml([app]))
+    assert screen_fingerprint(a, "com.bank.app") == screen_fingerprint(b, "com.bank.app")
