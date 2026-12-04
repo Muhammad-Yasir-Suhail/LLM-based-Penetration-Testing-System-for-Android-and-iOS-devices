@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.apk
+shot.png
+*_old.py
+Android-InsecureBankv2-master/
