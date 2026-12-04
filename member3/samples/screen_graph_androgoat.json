@@ -1,0 +1,403 @@
+{
+  "screens": {
+    "5843c1018615a11c": {
+      "package": "owasp.sat.agoat",
+      "depth": 0,
+      "labels": [
+        "NETWORK INTERCEPTING",
+        "UNPROTECTED ANDROID COMPONENTS",
+        "INSECURE DATA STORAGE",
+        "INPUT VALIDATIONS",
+        "SIDE CHANNEL DATA LEAKAGE",
+        "HARDCODE ISSUE",
+        "ROOT DETECTION",
+        "EMULATOR DETECTION",
+        "BINARY PATCHING"
+      ],
+      "edit_fields": []
+    },
+    "853105957aa88723": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "HTTP",
+        "HTTPS",
+        "CERTIFICATE PINNING"
+      ],
+      "edit_fields": []
+    },
+    "3571441b3064bf5a": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "setpin",
+        "SET PIN"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/setpin"
+      ]
+    },
+    "a5d1a413a241d93e": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "pinValue",
+        "VERIFY PIN"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/pinValue"
+      ]
+    },
+    "a1d455876aec70e7": {
+      "package": "owasp.sat.agoat",
+      "depth": 3,
+      "labels": [
+        "DOWNLOAD INVOICE"
+      ],
+      "edit_fields": []
+    },
+    "db51a0396943fb16": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "SHARED PREFERENCES -PART1",
+        "SHARED PREFERENCES -PART2",
+        "SQLITE",
+        "TEMP FILE",
+        "EXTERNAL STORAGE - SDCARD"
+      ],
+      "edit_fields": []
+    },
+    "06a6b24032090202": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "userName",
+        "password",
+        "SAVE"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/userName",
+        "owasp.sat.agoat:id/password"
+      ]
+    },
+    "26ef42c52ea27078": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "SCORE"
+      ],
+      "edit_fields": []
+    },
+    "1cc32f72115a7398": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "userName",
+        "password",
+        "SAVE"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/userName",
+        "owasp.sat.agoat:id/password"
+      ]
+    },
+    "72d7ba6bcc1b0a09": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "userName",
+        "password",
+        "SAVE"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/userName",
+        "owasp.sat.agoat:id/password"
+      ]
+    },
+    "32df6cf127ecd9c5": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "userName",
+        "password",
+        "SAVE"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/userName",
+        "owasp.sat.agoat:id/password"
+      ]
+    },
+    "8a0d0e8dba821121": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "INPUT VALIDATIONS - XSS",
+        "INPUT VALIDATIONS - SQLI",
+        "INPUT VALIDATIONS - WEBVIEW"
+      ],
+      "edit_fields": []
+    },
+    "7458eb18b987f7ef": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "name",
+        "Display"
+      ],
+      "edit_fields": [
+        "name"
+      ]
+    },
+    "da39a3ee5e6b4b0d": {
+      "package": "owasp.sat.agoat",
+      "depth": 3,
+      "labels": [],
+      "edit_fields": []
+    },
+    "f355e698f102c280": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "userName",
+        "VERIFY"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/userName"
+      ]
+    },
+    "1cd72c78c098a0a1": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "url",
+        "LOAD"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/url"
+      ]
+    },
+    "23816b619d4cb78d": {
+      "package": "owasp.sat.agoat",
+      "depth": 3,
+      "labels": [
+        "url",
+        "LOAD"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/url"
+      ]
+    },
+    "9c7b56b8f8889422": {
+      "package": "owasp.sat.agoat",
+      "depth": 4,
+      "labels": [
+        "url",
+        "LOAD",
+        "webview1"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/url"
+      ]
+    },
+    "0c35a5dbca1b8433": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "KEYBOARD CACHE",
+        "INSECURE LOGGING",
+        "CLIPBOARD - COPY AND PASTE"
+      ],
+      "edit_fields": []
+    },
+    "4cd98c64e47883ea": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "userName",
+        "password",
+        "VERIFY"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/userName",
+        "owasp.sat.agoat:id/password"
+      ]
+    },
+    "74f5862eadd41f25": {
+      "package": "owasp.sat.agoat",
+      "depth": 2,
+      "labels": [
+        "cc",
+        "GENERATE AND COPY OTP"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/cc"
+      ]
+    },
+    "e804fd11bf88cffd": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "Enter Promocode here",
+        "VERIFY"
+      ],
+      "edit_fields": [
+        "owasp.sat.agoat:id/promocode"
+      ]
+    },
+    "9164155aa43ad1c7": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "CHECK ROOT"
+      ],
+      "edit_fields": []
+    },
+    "469b1ba33ee07e37": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [
+        "CHECK EMULATOR"
+      ],
+      "edit_fields": []
+    },
+    "b9d84a57372060bd": {
+      "package": "owasp.sat.agoat",
+      "depth": 1,
+      "labels": [],
+      "edit_fields": []
+    }
+  },
+  "edges": [
+    [
+      "5843c1018615a11c",
+      "NETWORK INTERCEPTING",
+      "853105957aa88723"
+    ],
+    [
+      "5843c1018615a11c",
+      "UNPROTECTED ANDROID COMPONENTS",
+      "3571441b3064bf5a"
+    ],
+    [
+      "3571441b3064bf5a",
+      "SET PIN",
+      "a5d1a413a241d93e"
+    ],
+    [
+      "a5d1a413a241d93e",
+      "VERIFY PIN",
+      "a1d455876aec70e7"
+    ],
+    [
+      "5843c1018615a11c",
+      "INSECURE DATA STORAGE",
+      "db51a0396943fb16"
+    ],
+    [
+      "db51a0396943fb16",
+      "SHARED PREFERENCES -PART1",
+      "06a6b24032090202"
+    ],
+    [
+      "db51a0396943fb16",
+      "SHARED PREFERENCES -PART2",
+      "26ef42c52ea27078"
+    ],
+    [
+      "db51a0396943fb16",
+      "SQLITE",
+      "1cc32f72115a7398"
+    ],
+    [
+      "db51a0396943fb16",
+      "TEMP FILE",
+      "72d7ba6bcc1b0a09"
+    ],
+    [
+      "db51a0396943fb16",
+      "EXTERNAL STORAGE - SDCARD",
+      "32df6cf127ecd9c5"
+    ],
+    [
+      "5843c1018615a11c",
+      "INPUT VALIDATIONS",
+      "8a0d0e8dba821121"
+    ],
+    [
+      "8a0d0e8dba821121",
+      "INPUT VALIDATIONS - XSS",
+      "7458eb18b987f7ef"
+    ],
+    [
+      "7458eb18b987f7ef",
+      "Display",
+      "da39a3ee5e6b4b0d"
+    ],
+    [
+      "8a0d0e8dba821121",
+      "INPUT VALIDATIONS - SQLI",
+      "f355e698f102c280"
+    ],
+    [
+      "8a0d0e8dba821121",
+      "INPUT VALIDATIONS - WEBVIEW",
+      "1cd72c78c098a0a1"
+    ],
+    [
+      "1cd72c78c098a0a1",
+      "LOAD",
+      "23816b619d4cb78d"
+    ],
+    [
+      "23816b619d4cb78d",
+      "LOAD",
+      "9c7b56b8f8889422"
+    ],
+    [
+      "9c7b56b8f8889422",
+      "webview1",
+      "23816b619d4cb78d"
+    ],
+    [
+      "5843c1018615a11c",
+      "SIDE CHANNEL DATA LEAKAGE",
+      "0c35a5dbca1b8433"
+    ],
+    [
+      "0c35a5dbca1b8433",
+      "KEYBOARD CACHE",
+      "4cd98c64e47883ea"
+    ],
+    [
+      "0c35a5dbca1b8433",
+      "INSECURE LOGGING",
+      "4cd98c64e47883ea"
+    ],
+    [
+      "0c35a5dbca1b8433",
+      "CLIPBOARD - COPY AND PASTE",
+      "74f5862eadd41f25"
+    ],
+    [
+      "5843c1018615a11c",
+      "HARDCODE ISSUE",
+      "e804fd11bf88cffd"
+    ],
+    [
+      "5843c1018615a11c",
+      "ROOT DETECTION",
+      "9164155aa43ad1c7"
+    ],
+    [
+      "5843c1018615a11c",
+      "EMULATOR DETECTION",
+      "469b1ba33ee07e37"
+    ],
+    [
+      "5843c1018615a11c",
+      "BINARY PATCHING",
+      "b9d84a57372060bd"
+    ]
+  ]
+}
