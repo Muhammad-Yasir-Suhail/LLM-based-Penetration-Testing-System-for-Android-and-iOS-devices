@@ -29,6 +29,12 @@ PERMISSION_BUTTON_IDS = (
 PERMISSION_TEXTS = ("while using the app", "allow all", "allow", "only this time", "continue", "ok")
 # newer Android versions show a grouped "Choose what to allow X to access" screen
 PERMISSION_SCREEN_HINTS = ("choose what to allow", "to access", "allow all")
+# "System UI isn't responding" / "<app> isn't responding": a slow emulator shows this over
+# the app. The safe answer is always Wait (never Close app).
+# Android 14+ shows this over apps that target an old SDK (e.g. InsecureBankv2, SDK 22).
+# Answer is OK; never "Check for update" (it opens the Play Store).
+OLD_SDK_HINTS = ("built for an older version of android", "older version of android")
+ANR_HINTS = ("isn't responding", "isn’t responding", "not responding", "has stopped")
 USER_FIELD_HINTS = ("user", "email", "login", "phone", "mobile", "account", "name", "id")
 PASS_FIELD_HINTS = ("pass", "pin", "pwd", "secret")
 SUBMIT_HINTS = ("login", "log in", "sign in", "signin", "submit", "continue", "next", "enter")
@@ -116,12 +122,18 @@ def screen_fingerprint(root: UiNode, package: str = "") -> str:
 class UiDriver:
     def __init__(self, adb: Adb, scope: Optional[ScopeFilter] = None, *,
                  settle: float = 0.8, sleep: Callable[[float], None] = time.sleep,
-                 vision_locator: Optional[Callable[[bytes, str], Optional[tuple[int, int]]]] = None):
+                 vision_locator: Optional[Callable[[bytes, str], Optional[tuple[int, int]]]] = None,
+                 verbose: bool = False):
+        self.verbose = verbose
         self.adb = adb
         self.scope = scope
         self.settle = settle
         self._sleep = sleep
         self.vision_locator = vision_locator
+
+    def _log(self, msg: str) -> None:
+        if self.verbose:
+            print("[driver]", msg, flush=True)
 
     # ---- observe ----
     def snapshot(self) -> UiNode:
@@ -183,6 +195,14 @@ class UiDriver:
         self.adb.text(value)
 
     # ---- permission popups ----
+    def _is_old_sdk_dialog(self, root: UiNode) -> bool:
+        texts = " ".join(n.text.lower() for n in root.walk() if n.text)
+        return any(h in texts for h in OLD_SDK_HINTS)
+
+    def _is_anr_dialog(self, root: UiNode) -> bool:
+        texts = " ".join(n.text.lower() for n in root.walk() if n.text)
+        return any(h in texts for h in ANR_HINTS)
+
     def _is_permission_screen(self, root: UiNode) -> bool:
         if any(("permission" in n.package or "packageinstaller" in n.package) for n in root.walk()):
             return True
@@ -195,6 +215,22 @@ class UiDriver:
         for _ in range(max_rounds):
             root = self.snapshot()
             target = None
+            if self._is_old_sdk_dialog(root):
+                target = self.find(root, text="ok", contains=False)
+                if target is not None:
+                    self._log("old-SDK compatibility dialog: tapping OK")
+                    self.tap_node(target)
+                    handled += 1
+                    self._sleep(1.0)
+                    continue
+            if self._is_anr_dialog(root):
+                # tap "Wait" (never "Close app"), then look at the screen again
+                target = self.find(root, text="wait", contains=False)
+                if target is not None:
+                    self.tap_node(target)
+                    handled += 1
+                    self._sleep(1.0)
+                    continue
             for rid in PERMISSION_BUTTON_IDS:
                 target = self.find(root, res_id=rid, contains=False)
                 if target:
@@ -274,6 +310,28 @@ class UiDriver:
         # top-to-bottom, left-to-right, so runs are repeatable
         return sorted(out, key=lambda n: (n.bounds[1], n.bounds[0]))
 
+    def bring_app_to_front(self, tries: int = 3, wait: float = 6.0) -> bool:
+        """Make sure the target app is the foreground app. Clears permission /
+        ANR popups, and relaunches the app if it is not on screen (e.g. it was
+        closed, crashed, or the launcher is showing)."""
+        pkg = self.scope.app_package if self.scope else None
+        for i in range(tries):
+            self.dismiss_permission_dialogs()
+            root = self.snapshot()
+            now = self.app_package(root)
+            self._log(f"foreground package = {now!r} (want {pkg!r}), try {i + 1}/{tries}")
+            if not pkg or now == pkg:
+                return True
+            self._log(f"relaunching {pkg}")
+            try:
+                self.adb.launch(pkg)
+            except Exception as e:                      # launch refused / app missing
+                self._log(f"launch failed: {e}")
+            self._sleep(wait)
+        self.dismiss_permission_dialogs()
+        root = self.snapshot()
+        return not pkg or self.app_package(root) == pkg
+
     def explore(self, *, max_screens: int = 30, max_taps_per_screen: int = 12,
                 max_depth: int = 6) -> dict:
         """Depth-limited exploration: tap each target, record the new screen,
@@ -294,9 +352,13 @@ class UiDriver:
             if fp in screens or len(screens) >= max_screens:
                 return
             pkg = self.app_package(root)
+            self._log(f"depth {depth}: screen {fp} package={pkg!r}")
             if self.scope and not self.scope.package_in_scope(pkg):
                 if self.dismiss_permission_dialogs():
                     return visit(depth)         # it was a system permission screen
+                self._log(f"out of scope ({pkg!r}); going back")
+                if depth == 0:
+                    return                      # nothing to go back to; bring_app_to_front handles this
                 self.adb.back()                 # wandered out of the app: return
                 self._sleep(self.settle)
                 return
@@ -321,7 +383,7 @@ class UiDriver:
                     if back_fp != fp:          # could not get back: stop this branch
                         return
 
-        self.dismiss_permission_dialogs()
+        self.bring_app_to_front()
         visit(0)
         edges = [e for e in edges if e[2] in screens]   # drop edges into out-of-scope screens
         return {"screens": screens, "edges": edges}
