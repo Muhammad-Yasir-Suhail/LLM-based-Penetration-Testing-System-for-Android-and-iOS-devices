@@ -28,3 +28,11 @@ storage/
 *.pdf
 scripts/generate_pdf_report.py
 .claude/
+
+.venv/
+__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+
+# Large generated benchmark report
+/docs/member01/examples/app_schema.json
