@@ -36,14 +36,17 @@ That's it. No ngrok account, no tokens, no payment.
 1. **Open the notebook** — https://colab.research.google.com → *File → Upload notebook*
    → `finetune/Qwen_QLoRA_Unsloth_Colab.ipynb` (or *File → Open notebook → GitHub*).
 2. **GPU on** — *Runtime → Change runtime type → T4 GPU → Save*.
-3. **Skip the "Reuse" cell** near the top (that's only for later).
+3. **Leave the "Reuse" cell** near the top as-is — its `REUSE_FROM_DRIVE = False`
+   default makes it a no-op on a first run (no Drive prompt, no error), so *Run all* works.
 4. **Run top to bottom** (*Runtime → Run all*, or Shift+Enter each):
+   - Reuse cell → prints "training from scratch" and does nothing (first run).
    - `!nvidia-smi` → should show a **T4**.
    - Install Unsloth (~2–3 min).
    - Config → leave defaults (3B model fits a T4). 
    - Load base model → downloads ~2 GB.
    - Attach QLoRA adapters.
-   - **Upload dataset cell** → file picker → choose `dataset_ast_hooks.jsonl`.
+   - **Dataset cell** → pulls `dataset_ast_hooks.jsonl` (public repo via `wget`, or a file
+     picker if you kept the upload version).
    - **Train** → the long step; the loss should trend **down**.
    - Smoke test → prints reasoning + a Frida hook + a patch (your "it learned" proof).
    - **Export GGUF** → makes `qwen_ast_pentest_lora/unsloth.Q4_K_M.gguf`.
@@ -65,8 +68,8 @@ That's it. No ngrok account, no tokens, no payment.
 ## B) Later — reuse the model (no training)
 
 1. Open the same notebook, **GPU not even required** (Ollama can serve on CPU).
-2. Run the **"Reuse the model from Drive"** cell near the top → mounts Drive, copies the
-   saved GGUF back, sets `OUTPUT_DIR`/`OLLAMA_MODEL`.
+2. In the **"Reuse" cell** near the top, set `REUSE_FROM_DRIVE = True` and run it → it
+   mounts Drive (approve the popup), copies the saved GGUF back, sets `OUTPUT_DIR`/`OLLAMA_MODEL`.
 3. Jump to **section 9** and run the Ollama cell + the Cloudflare tunnel cell.
 4. Copy the new `https://....trycloudflare.com` URL (it changes each session).
 
