@@ -1,0 +1,61 @@
+{
+  "screens": {
+    "9df835ea8a762d36": {
+      "package": "com.android.insecurebankv2",
+      "depth": 0,
+      "labels": [
+        "More options",
+        "Username",
+        "Password",
+        "Login",
+        "Autofill Credentials"
+      ],
+      "edit_fields": [
+        "com.android.insecurebankv2:id/loginscreen_username",
+        "com.android.insecurebankv2:id/loginscreen_password"
+      ]
+    },
+    "da39a3ee5e6b4b0d": {
+      "package": "com.android.insecurebankv2",
+      "depth": 1,
+      "labels": [],
+      "edit_fields": []
+    },
+    "6f94233641651b81": {
+      "package": "com.android.insecurebankv2",
+      "depth": 1,
+      "labels": [
+        "More options",
+        "10.0.2.2",
+        "8888",
+        "Submit"
+      ],
+      "edit_fields": [
+        "com.android.insecurebankv2:id/edittext_serverip",
+        "com.android.insecurebankv2:id/edittext_serverport"
+      ]
+    }
+  },
+  "edges": [
+    [
+      "9df835ea8a762d36",
+      "More options",
+      "da39a3ee5e6b4b0d"
+    ],
+    [
+      "9df835ea8a762d36",
+      "Login",
+      "6f94233641651b81"
+    ],
+    [
+      "6f94233641651b81",
+      "More options",
+      "da39a3ee5e6b4b0d"
+    ],
+    [
+      "6f94233641651b81",
+      "Submit",
+      "9df835ea8a762d36"
+    ]
+  ]
+}
