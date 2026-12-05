@@ -1,5 +1,12 @@
 # Building the real, sourced dataset
 
+> **Pre-built and committed:** `dataset/dataset_real.jsonl` is already generated from the
+> real sources below — **272 real `vulnerable_snippet → ground_truths` repair pairs** from
+> the violation→fix dataset + **40 real OWApp apps** (7 MASTG categories) as findings.
+> Re-generate it any time with the steps below. OWApp *findings* are app-level placeholders
+> until Member 1's static analyser is wired in (`findings_from_owapp(root, analyzer=...)`).
+
+
 This turns two **real, published datasets** into Member 2 training data with full
 provenance. You download the sources yourself (nothing here downloads them). Both are
 used for academic FYP evaluation and are cited in `CITATIONS.md`.

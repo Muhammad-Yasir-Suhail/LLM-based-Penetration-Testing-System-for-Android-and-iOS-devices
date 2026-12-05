@@ -13,6 +13,13 @@ constructed with a documented, defensible method (approved for this project):
 - **Held-out gold — Option B (real mined fixes).** Real before→after fixes extracted from
   the git history of permissive Frida repos — used only for validation.
 
+> **Pre-built and committed:** `dataset/dataset_frida_repair.jsonl` (87 pairs from the 16
+> in-repo templates + the **real** 0xdea/frida-scripts corpus) and
+> `dataset/dataset_frida_repair.gold.jsonl` (**8 real fixes mined from 0xdea's git
+> history**) are already generated. Adding the `zengfr` corpus (706 scripts) scales the
+> training file to ~1,634 pairs with all 5 fault classes — it is kept out of the committed
+> copy only to keep the repo light; regenerate with the `--corpus-dir` command below.
+
 ## What builds immediately (no download)
 The 16 **verified in-repo templates** (`rag/frida_templates/*.js`, grounded in OWASP MASTG /
 Frida) are real correct scripts. From them:
