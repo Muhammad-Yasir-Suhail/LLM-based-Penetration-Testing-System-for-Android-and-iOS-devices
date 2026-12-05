@@ -436,3 +436,82 @@ def test_explore_survives_screen_that_replaces_itself_and_keyboard():
     g = UiDriver(mk(dev), ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None).explore()
     assert {"Set", "Other"} <= {e[1] for e in g["edges"]}
     assert dev.current == "home"
+
+
+# ---------- vision backends ----------
+import json as _json
+import struct as _struct
+import zlib as _zlib
+
+
+def _png(w, h):
+    def chunk(t, d):
+        c = _struct.pack(">I", len(d)) + t + d
+        return c + _struct.pack(">I", _zlib.crc32(t + d) & 0xFFFFFFFF)
+    raw = b"".join(b"\x00" + b"\x00" * w for _ in range(h))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", _struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", _zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def test_png_size_reads_header():
+    from emulator_driver.vision import png_size
+    assert png_size(_png(120, 80)) == (120, 80)
+
+
+def test_ocr_locator_finds_text_center_and_prefers_exact_line():
+    from emulator_driver.vision import OcrLocator
+    lines = [("Please VERIFY PIN first", 0, 0, 100, 20), ("Verify pin", 200, 400, 100, 40),
+             ("Cancel", 10, 600, 60, 20)]
+    loc = OcrLocator(ocr_fn=lambda png: lines)
+    assert loc(b"", "verify pin") == (250, 420)       # exact line wins over a partial one
+    assert loc(b"", "first") == (50, 10)               # partial match works
+    assert loc(b"", "missing") is None
+    assert [t[0] for t in loc.list_targets(b"")] == ["Please VERIFY PIN first", "Verify pin", "Cancel"]
+
+
+class _Resp:
+    def __init__(self, text): self._t = text
+    def read(self): return _json.dumps({"response": self._t}).encode()
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+
+def test_ollama_locator_parses_json_and_rejects_out_of_screen_points():
+    from emulator_driver.vision import OllamaVisionLocator
+    png = _png(1080, 2400)
+    good = OllamaVisionLocator(opener=lambda req, timeout: _Resp('Sure! {"x": 540, "y": 900}'))
+    assert good(png, "Login") == (540, 900)
+    bad = OllamaVisionLocator(opener=lambda req, timeout: _Resp('{"x": 5000, "y": 10}'))
+    assert bad(png, "Login") is None
+    nothing = OllamaVisionLocator(opener=lambda req, timeout: _Resp('{"found": false}'))
+    assert nothing(png, "Login") is None
+    lst = OllamaVisionLocator(opener=lambda req, timeout: _Resp(
+        '[{"label": "B", "x": 5, "y": 800}, {"label": "A", "x": 9, "y": 100}, {"label": "Z", "x": -1, "y": 2}]'))
+    assert [t[0] for t in lst.list_targets(png)] == ["A", "B"]
+
+
+def test_explore_uses_vision_targets_when_tree_is_empty():
+    """A screen with no UIAutomator nodes (canvas/custom view) is still explorable via vision."""
+    blank = [node("android.view.View", "", "", clickable=False, bounds=(0, 0, 1000, 1000))]
+    nxt = [node(BTN, "Done", "com.bank.app:id/done", clickable=True, bounds=(0, 0, 200, 100))]
+    dev = FakeDevice({"blank": blank, "next": nxt}, {}, "blank")
+    real_call = dev.__call__
+
+    def call(args, timeout):
+        a = [x for x in args if x not in ("-s", "emulator-5554")]
+        if a[:3] == ["shell", "input", "tap"] and dev.current == "blank":
+            dev.stack.append("next")                  # vision tap at (500, 500) opens the next screen
+            return real_call(["shell", "true"], timeout)
+        return real_call(args, timeout)
+
+    class Loc:
+        def __call__(self, png, target): return None
+        def list_targets(self, png): return [("Open", 500, 500), ("Delete account", 500, 800)]
+
+    from emulator_driver.adb import Adb
+    adb = Adb(serial="emulator-5554", transport=call, sleep=lambda s: None)
+    adb.screenshot = lambda dest: open(dest, "wb").write(b"x")       # no real device screenshot
+    ui = UiDriver(adb, ScopeFilter(app_package="com.bank.app"), sleep=lambda s: None, vision_locator=Loc())
+    g = ui.explore()
+    assert any(e[1] == "Open" for e in g["edges"])
+    assert not any(e[1] == "Delete account" for e in g["edges"])      # dangerous labels still skipped
