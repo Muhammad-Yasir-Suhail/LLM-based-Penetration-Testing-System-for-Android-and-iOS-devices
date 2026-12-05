@@ -53,6 +53,7 @@ const getBreadcrumbTitle = (path: string) => {
   if (path.startsWith('/projects')) return 'Projects Management';
   if (path.startsWith('/applications')) return 'Applications Inventory';
   if (path.startsWith('/attack-surface')) return 'Attack Surface Visualizer (Demo)';
+  if (path.startsWith('/dynamic-recon')) return 'Dynamic Recon (Emulator Driver & Scope Filter)';
   if (path.startsWith('/correlation')) return 'Multi-Engine Finding Correlation (Demo)';
   if (path.startsWith('/analysis/run')) return 'Agentic Security Analysis Pipeline';
   if (path.startsWith('/analysis')) return 'Security Analysis Runs';
@@ -234,6 +235,7 @@ export const TopNav: React.FC = () => {
           badgeTone: 'critical',
         },
         { name: 'Attack Surface', href: '/attack-surface', icon: Network, hint: 'Attack surface visualizer', badge: 'Demo Data' },
+        { name: 'Dynamic Recon', href: '/dynamic-recon', icon: Smartphone, hint: 'Emulator screen graph and scope filter', badge: 'Real Runs' },
         { name: 'Finding Correlation', href: '/correlation', icon: GitFork, hint: 'Multi-engine finding correlation', badge: 'Demo Data' },
         { name: 'Static Code Viewer', href: '/static-analysis', icon: Code2, hint: 'Static analysis and code viewer' },
       ],
