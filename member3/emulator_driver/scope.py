@@ -112,19 +112,53 @@ class ScopeFilter:
             return cls.from_dict(yaml.safe_load(f) or {})
 
 
-def mitmproxy_addon(scope: ScopeFilter):
+def mitmproxy_addon(scope: ScopeFilter, report_path: Optional[str] = None):
     """Return a mitmproxy addon object that kills out-of-scope flows.
 
-    Usage (later, Member 2):  mitmdump -s my_addon.py   where my_addon.py has
-        addons = [mitmproxy_addon(ScopeFilter.from_yaml('config/scope.yaml'))]
+    It sees HTTPS hosts without any certificate on the device: the CONNECT
+    request already carries the hostname, so out-of-scope tunnels are refused
+    before any TLS happens. Plain HTTP is caught by `request`.
+
+    Every host seen is counted with its verdict; if `report_path` is given the
+    report is written as JSON when mitmproxy exits.
+
+    Usage:  mitmdump -s mitm_scope_addon.py     (see that file)
     """
+    import json
+
     class _ScopeAddon:
         def __init__(self):
             self.dropped = 0
+            self.seen: dict[str, dict] = {}
 
-        def request(self, flow):                      # mitmproxy hook
-            if not scope.host_in_scope(flow.request.pretty_host):
+        def _check(self, flow, host: str) -> bool:
+            ok = scope.host_in_scope(host)
+            h = _norm_host(host)
+            rec = self.seen.setdefault(h, {"verdict": "IN" if ok else "DROP", "count": 0})
+            rec["count"] += 1
+            if not ok:
                 self.dropped += 1
                 flow.kill()
+            return ok
+
+        def http_connect(self, flow):                 # HTTPS tunnel request (host known, no TLS yet)
+            self._check(flow, flow.request.pretty_host)
+
+        def request(self, flow):                      # plain HTTP and decrypted requests
+            if getattr(flow, "killed", False) is True:
+                return
+            if flow.request.method == "CONNECT":
+                return                                # already judged in http_connect
+            self._check(flow, flow.request.pretty_host)
+
+        def report(self) -> dict:
+            return {"in_scope": sorted(h for h, r in self.seen.items() if r["verdict"] == "IN"),
+                    "dropped": sorted(h for h, r in self.seen.items() if r["verdict"] == "DROP"),
+                    "detail": self.seen}
+
+        def done(self):                               # mitmproxy hook at shutdown
+            if report_path:
+                with open(report_path, "w", encoding="utf-8") as fh:
+                    json.dump(self.report(), fh, indent=2)
 
     return _ScopeAddon()
