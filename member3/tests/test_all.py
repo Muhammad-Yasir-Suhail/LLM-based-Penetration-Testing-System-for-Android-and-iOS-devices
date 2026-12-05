@@ -211,7 +211,9 @@ def test_scope_yaml(tmp_path):
 def test_mitm_addon_kills_out_of_scope():
     from emulator_driver.scope import mitmproxy_addon
 
-    class Req: pretty_host = "api.stripe.com"
+    class Req:
+        pretty_host = "api.stripe.com"
+        method = "GET"
     class Flow:
         request = Req()
         killed = False
@@ -515,3 +517,27 @@ def test_explore_uses_vision_targets_when_tree_is_empty():
     g = ui.explore()
     assert any(e[1] == "Open" for e in g["edges"])
     assert not any(e[1] == "Delete account" for e in g["edges"])      # dangerous labels still skipped
+
+
+def test_mitm_addon_judges_https_at_connect_and_writes_report(tmp_path):
+    """HTTPS hosts are known at CONNECT time, so no certificate is needed to filter them."""
+    import json
+    from emulator_driver.scope import mitmproxy_addon
+
+    class Flow:
+        def __init__(self, host, method):
+            self.request = type("R", (), {"pretty_host": host, "method": method})()
+            self.killed = False
+        def kill(self): self.killed = True
+
+    out = tmp_path / "r.json"
+    addon = mitmproxy_addon(ScopeFilter(), report_path=str(out))
+    stripe, ours = Flow("js.stripe.com", "CONNECT"), Flow("api.mybank.example", "CONNECT")
+    addon.http_connect(stripe); addon.http_connect(ours)
+    addon.request(Flow("js.stripe.com", "CONNECT"))          # CONNECT is not counted twice
+    addon.request(Flow("api.mybank.example", "GET"))
+    assert stripe.killed and not ours.killed
+    addon.done()
+    rep = json.loads(out.read_text())
+    assert rep["dropped"] == ["js.stripe.com"] and rep["in_scope"] == ["api.mybank.example"]
+    assert rep["detail"]["api.mybank.example"]["count"] == 2

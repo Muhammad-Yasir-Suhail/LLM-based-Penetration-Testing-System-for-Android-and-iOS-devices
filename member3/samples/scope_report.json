@@ -1,0 +1,28 @@
+{
+  "in_scope": [
+    "example.com"
+  ],
+  "dropped": [
+    "js.stripe.com",
+    "myapp.firebaseio.com",
+    "www.google-analytics.com"
+  ],
+  "detail": {
+    "js.stripe.com": {
+      "verdict": "DROP",
+      "count": 2
+    },
+    "www.google-analytics.com": {
+      "verdict": "DROP",
+      "count": 1
+    },
+    "myapp.firebaseio.com": {
+      "verdict": "DROP",
+      "count": 1
+    },
+    "example.com": {
+      "verdict": "IN",
+      "count": 1
+    }
+  }
+}
