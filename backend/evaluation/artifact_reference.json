@@ -1,0 +1,98 @@
+{
+  "review_status": "provisional, source-reviewed by agent, independent human review pending",
+  "relative_source_root": "jadx/sources/com/android/insecurebankv2",
+  "cases": [
+    {
+      "file": "DoLogin.java",
+      "category": "storage_reference",
+      "expected": true,
+      "reason": "Line 140 calls DoLogin.this.getSharedPreferences.",
+      "sha256": "09633f784b3048cc9d06d5a5a03e3768ee85de84292ef2a4a842d367a20fb3e0"
+    },
+    {
+      "file": "DoLogin.java",
+      "category": "tls_validation",
+      "expected": false,
+      "reason": "Activity and AsyncTask classes implement login flow without TLS validator methods.",
+      "sha256": "09633f784b3048cc9d06d5a5a03e3768ee85de84292ef2a4a842d367a20fb3e0"
+    },
+    {
+      "file": "CryptoClass.java",
+      "category": "storage_reference",
+      "expected": false,
+      "reason": "Methods wrap AES and Base64, with no supported storage API calls.",
+      "sha256": "7a39d97fef93ef3fcc6adec2a468316045fee508f826e8d284ea43f5b39fdcef"
+    },
+    {
+      "file": "CryptoClass.java",
+      "category": "tls_validation",
+      "expected": false,
+      "reason": "Cryptographic utility has no TrustManager/HostnameVerifier hierarchy.",
+      "sha256": "7a39d97fef93ef3fcc6adec2a468316045fee508f826e8d284ea43f5b39fdcef"
+    },
+    {
+      "file": "PostLogin.java",
+      "category": "webview_interface",
+      "expected": false,
+      "reason": "Activity navigation methods have no JavascriptInterface annotation.",
+      "sha256": "a435c4de306e367b5142c73a06abf6a90a3ba59f4faa5582d4cb333c206d4e34"
+    },
+    {
+      "file": "ChangePassword.java",
+      "category": "webview_configuration",
+      "expected": false,
+      "reason": "Activity and password task source contains no WebView settings calls.",
+      "sha256": "aa825925e2e6fb6933ec9e069b572f2bf5a6801f1d30448ecca8381e174c6929"
+    }
+  ],
+  "metadata": {
+    "package_name": "com.android.insecurebankv2",
+    "minSdkVersion": 15,
+    "targetSdkVersion": 22,
+    "version_code": 1,
+    "version_name": "1.0"
+  },
+  "extraction": {
+    "classes": [
+      "com.android.insecurebankv2.DoLogin",
+      "com.android.insecurebankv2.DoLogin.RequestTask",
+      "com.android.insecurebankv2.CryptoClass"
+    ],
+    "methods": [
+      "postData(String)",
+      "doInBackground(String...)",
+      "aesEncryptedString(String)"
+    ]
+  },
+  "reasoning": "Reference values transcribed from decoded apktool.yml, XML and source declarations before scoring. Only listed predicates are scored.",
+  "components": {
+    "com.android.insecurebankv2.LoginActivity": true,
+    "com.android.insecurebankv2.FilePrefActivity": false,
+    "com.android.insecurebankv2.DoLogin": false,
+    "com.android.insecurebankv2.PostLogin": true,
+    "com.android.insecurebankv2.WrongLogin": false,
+    "com.android.insecurebankv2.DoTransfer": true,
+    "com.android.insecurebankv2.ViewStatement": true,
+    "com.android.insecurebankv2.TrackUserContentProvider": true,
+    "com.android.insecurebankv2.MyBroadCastReceiver": true,
+    "com.android.insecurebankv2.ChangePassword": true,
+    "com.google.android.gms.ads.AdActivity": false,
+    "com.google.android.gms.ads.purchase.InAppPurchaseActivity": false,
+    "com.google.android.gms.wallet.EnableWalletOptimizationReceiver": false
+  },
+  "requested_permissions": [
+    "android.permission.INTERNET",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.SEND_SMS",
+    "android.permission.USE_CREDENTIALS",
+    "android.permission.GET_ACCOUNTS",
+    "android.permission.READ_PROFILE",
+    "android.permission.READ_CONTACTS",
+    "android.permission.READ_PHONE_STATE",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.READ_CALL_LOG",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.ACCESS_COARSE_LOCATION"
+  ],
+  "component_reasoning": "Names and explicit flags transcribed from decoded Manifest. Unfiltered target-22 activities default false. Launcher activity has an intent filter and defaults true."
+}

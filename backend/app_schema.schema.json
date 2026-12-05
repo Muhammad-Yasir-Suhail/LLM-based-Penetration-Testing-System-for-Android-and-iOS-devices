@@ -1,0 +1,836 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vulnscope.local/app_schema/1.1.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "analysis_status",
+    "application",
+    "sdk",
+    "artifact_hashes",
+    "toolchain",
+    "manifest",
+    "permissions",
+    "components",
+    "intent_filters",
+    "deep_links",
+    "classes",
+    "methods",
+    "security_indicators",
+    "evidence",
+    "parsing_statistics",
+    "artifacts",
+    "warnings",
+    "limitations",
+    "code_classification",
+    "source_files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "analysis_status": {
+      "enum": [
+        "completed",
+        "partial",
+        "failed"
+      ]
+    },
+    "application": {
+      "type": "object",
+      "properties": {
+        "package_name": {
+          "type": "string"
+        },
+        "version_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version_code": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "package_name",
+        "version_name",
+        "version_code"
+      ]
+    },
+    "sdk": {
+      "type": "object",
+      "properties": {
+        "minSdkVersion": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "targetSdkVersion": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "minSdkVersion",
+        "targetSdkVersion"
+      ]
+    },
+    "artifact_hashes": {
+      "type": "object",
+      "properties": {
+        "apk_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "apk_sha256"
+      ]
+    },
+    "toolchain": {
+      "type": "object",
+      "properties": {
+        "jadx": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "failed",
+                "timeout",
+                "output_limit",
+                "launch_error",
+                "unavailable"
+              ]
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "version",
+            "exit_code"
+          ]
+        },
+        "apktool": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "failed",
+                "timeout",
+                "output_limit",
+                "launch_error",
+                "unavailable"
+              ]
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "version",
+            "exit_code"
+          ]
+        }
+      },
+      "required": [
+        "jadx",
+        "apktool"
+      ]
+    },
+    "manifest": {
+      "type": "object"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "requested",
+              "declared"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "runtime_grant": {
+            "const": "unknown"
+          },
+          "raw": {
+            "type": "object"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "kind",
+          "category",
+          "name",
+          "runtime_grant",
+          "raw",
+          "evidence"
+        ]
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "activity",
+              "activity-alias",
+              "service",
+              "receiver",
+              "provider"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effective_exported": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "reasoning_rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "raw": {
+            "type": "object"
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "effective_exported",
+          "reasoning_rule",
+          "raw",
+          "evidence"
+        ]
+      }
+    },
+    "intent_filters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "component",
+          "actions",
+          "categories",
+          "data"
+        ]
+      }
+    },
+    "deep_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schemes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "component",
+          "schemes",
+          "data"
+        ]
+      }
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "provenance": {
+            "enum": [
+              "javalang",
+              "tree-sitter"
+            ]
+          },
+          "extraction_complete": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "application",
+              "dependency",
+              "unknown"
+            ]
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "superclasses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "field_declarations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "name",
+                "type",
+                "line"
+              ]
+            }
+          },
+          "imports": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "package": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source",
+          "line",
+          "provenance",
+          "extraction_complete",
+          "origin",
+          "parents",
+          "superclasses",
+          "interfaces",
+          "fields",
+          "field_declarations",
+          "imports",
+          "annotations",
+          "package"
+        ]
+      }
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "provenance": {
+            "enum": [
+              "javalang",
+              "tree-sitter"
+            ]
+          },
+          "extraction_complete": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "application",
+              "dependency",
+              "unknown"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "class_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "return_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "invocations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source",
+          "line",
+          "provenance",
+          "extraction_complete",
+          "origin",
+          "owner",
+          "class_id",
+          "signature",
+          "parameters",
+          "return_type",
+          "annotations",
+          "invocations"
+        ]
+      }
+    },
+    "security_indicators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "Info",
+              "Low",
+              "Medium",
+              "High"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "analysis_status": {
+            "const": "static_indicator"
+          },
+          "standards": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "remediation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "severity",
+          "confidence",
+          "evidence_refs",
+          "analysis_status",
+          "standards",
+          "remediation",
+          "category",
+          "owner"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "context": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "line",
+          "context"
+        ]
+      }
+    },
+    "parsing_statistics": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "primary": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fallback": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total",
+        "primary",
+        "fallback",
+        "failed",
+        "skipped",
+        "incomplete"
+      ]
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "java": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "smali": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "xml": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "java",
+        "smali",
+        "xml"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "code_classification": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "type": "object",
+          "properties": {
+            "application": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dependency": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "application",
+            "dependency",
+            "unknown"
+          ]
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "counts",
+        "rule"
+      ]
+    },
+    "source_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parser": {
+            "enum": [
+              "javalang",
+              "tree-sitter",
+              "none"
+            ]
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "incomplete",
+              "failed",
+              "skipped"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "parser",
+          "status",
+          "reason"
+        ]
+      }
+    }
+  }
+}
