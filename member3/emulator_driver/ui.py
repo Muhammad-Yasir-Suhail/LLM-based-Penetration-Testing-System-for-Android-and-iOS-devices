@@ -119,12 +119,20 @@ def screen_fingerprint(root: UiNode, package: str = "") -> str:
     return hashlib.sha1("\n".join(sorted(parts)).encode()).hexdigest()[:16]
 
 
+class ExplorationStopped(Exception):
+    """Raised inside explore() when should_stop() says the user cancelled."""
+
+
 class UiDriver:
     def __init__(self, adb: Adb, scope: Optional[ScopeFilter] = None, *,
                  settle: float = 0.8, sleep: Callable[[float], None] = time.sleep,
                  vision_locator: Optional[Callable[[bytes, str], Optional[tuple[int, int]]]] = None,
-                 verbose: bool = False):
+                 verbose: bool = False,
+                 on_event: Optional[Callable[[dict], None]] = None,
+                 should_stop: Optional[Callable[[], bool]] = None):
         self.verbose = verbose
+        self.on_event = on_event          # live progress hook (used by the demo server)
+        self.should_stop = should_stop    # lets a caller cancel a run between taps
         self.adb = adb
         self.scope = scope
         self.settle = settle
@@ -134,6 +142,10 @@ class UiDriver:
     def _log(self, msg: str) -> None:
         if self.verbose:
             print("[driver]", msg, flush=True)
+
+    def _emit(self, **event) -> None:
+        if self.on_event:
+            self.on_event(event)
 
     # ---- observe ----
     def snapshot(self) -> UiNode:
@@ -418,6 +430,7 @@ class UiDriver:
             screens[fp] = {"package": pkg, "depth": depth,
                            "labels": [t.label for t in targets],
                            "edit_fields": [f.res_id or f.desc for f in self.edit_fields(root)]}
+            self._emit(type="screen", id=fp, **screens[fp])
             if depth >= max_depth:
                 return
             path.append(fp)
@@ -425,11 +438,15 @@ class UiDriver:
                 for t in targets[:max_taps_per_screen]:
                     if len(screens) >= max_screens:
                         return
+                    if self.should_stop and self.should_stop():
+                        raise ExplorationStopped()
+                    self._emit(type="tap", **{"from": fp}, label=t.label)
                     self.tap_node(t)
                     self.dismiss_permission_dialogs(1)
                     new_fp, _ = current()
                     if new_fp != fp:
                         edges.append((fp, t.label, new_fp))
+                        self._emit(type="edge", **{"from": fp}, label=t.label, to=new_fp)
                         visit(depth + 1)
                         if not go_back_to(fp):     # lost: stop this branch
                             self._log(f"could not return to {fp}; stopping this branch")

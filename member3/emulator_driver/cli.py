@@ -4,12 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
 
 from .adb import Adb
-from .emulator import Emulator
 from .scope import ScopeFilter
-from .ui import UiDriver
+from .runner import run_exploration
 from .vision import make_locator
 
 
@@ -62,26 +60,10 @@ def main(argv=None) -> int:
             print(("IN   " if sc.host_in_scope(h) else "DROP ") + h)
         return 0
 
-    scope = ScopeFilter.from_yaml(a.scope) if a.scope else ScopeFilter(app_package=a.package)
-    scope.app_package = scope.app_package or a.package
-    emu = Emulator(a.avd)
-    emu.start(headless=a.headless)
-    try:
-        emu.install_and_launch(a.apk, a.package)
-        emu.reset_app(a.package)            # clean start, so runs are comparable
-        emu.adb.launch(a.package)
-        time.sleep(8)                       # let the first screen and any dialogs appear
-        ui = UiDriver(emu.adb, scope, verbose=a.verbose,
-                      vision_locator=make_locator(a.vision) if a.vision else None)
-        ui.dismiss_permission_dialogs()
-        if a.user and a.password:
-            ui.fill_login(a.user, a.password)
-        graph = ui.explore()
-        with open(a.out, "w", encoding="utf-8") as fh:
-            json.dump(graph, fh, indent=2)
-        print(f"screens: {len(graph['screens'])}, edges: {len(graph['edges'])} -> {a.out}")
-    finally:
-        emu.stop()
+    graph = run_exploration(avd=a.avd, apk=a.apk, package=a.package, user=a.user,
+                            password=a.password, scope_path=a.scope, headless=a.headless,
+                            vision=a.vision, out=a.out, verbose=a.verbose)
+    print(f"screens: {len(graph['screens'])}, edges: {len(graph['edges'])} -> {a.out}")
     return 0
 
 
