@@ -8,6 +8,8 @@ from .adb import Adb, AdbError, SubprocessTransport
 from .emulator import Emulator
 from .ui import UiDriver, UiNode, parse_hierarchy
 from .scope import ScopeFilter
+from .vision import OcrLocator, OllamaVisionLocator, make_locator
 
 __all__ = ["Adb", "AdbError", "SubprocessTransport", "Emulator", "UiDriver",
-           "UiNode", "parse_hierarchy", "ScopeFilter"]
+           "UiNode", "parse_hierarchy", "ScopeFilter", "OcrLocator",
+           "OllamaVisionLocator", "make_locator"]

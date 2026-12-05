@@ -187,6 +187,26 @@ class UiDriver:
         self._sleep(self.settle)
         return True
 
+    def _vision_targets(self, package: str) -> list[UiNode]:
+        """Pseudo-nodes from the vision locator, for screens whose tree has nothing to tap."""
+        lister = getattr(self.vision_locator, "list_targets", None)
+        if lister is None:
+            return []
+        import tempfile, os
+        path = os.path.join(tempfile.gettempdir(), "m3_screen.png")
+        self.adb.screenshot(path)
+        with open(path, "rb") as f:
+            found = lister(f.read())
+        out = []
+        for label, x, y in found:
+            if any(h in label.lower() for h in DANGEROUS_HINTS):
+                continue
+            out.append(UiNode(cls="vision", text=label, desc="", res_id="", package=package,
+                              clickable=True, enabled=True, focusable=False, password=False,
+                              scrollable=False, bounds=(x - 40, y - 40, x + 40, y + 40)))
+        self._log(f"vision proposed {len(out)} targets")
+        return out
+
     def type_into(self, node: UiNode, value: str) -> None:
         self.adb.tap(*node.center)
         self._sleep(0.3)
@@ -393,6 +413,8 @@ class UiDriver:
                 self._sleep(self.settle)
                 return
             targets = self.clickable_targets(root)
+            if not targets:
+                targets = self._vision_targets(pkg)
             screens[fp] = {"package": pkg, "depth": depth,
                            "labels": [t.label for t in targets],
                            "edit_fields": [f.res_id or f.desc for f in self.edit_fields(root)]}
