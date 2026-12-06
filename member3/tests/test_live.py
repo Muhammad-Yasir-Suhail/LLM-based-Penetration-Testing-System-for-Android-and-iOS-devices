@@ -85,7 +85,7 @@ def server():
             return
         on_event({"type": "done", "screens": 1, "edges": 0})
 
-    mgr = live_server.RunManager(fake_run, {"avd": "AVD", "package": "p"})
+    mgr = live_server.RunManager(fake_run, {"avd": "AVD", "apk": "a.apk", "package": "p"})
     srv = live_server.serve(mgr, port=0)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
@@ -162,7 +162,7 @@ def test_foreign_origin_is_rejected_and_cannot_start_runs(server):
 def test_failure_is_streamed_as_error_event():
     def boom(on_event, should_stop, **p):
         raise RuntimeError("adb not found")
-    mgr = live_server.RunManager(boom, {})
+    mgr = live_server.RunManager(boom, {"apk": "a.apk", "package": "p"})
     mgr.start()
     time.sleep(0.2)
     assert mgr.events[-1] == {"type": "error", "msg": "RuntimeError: adb not found"}
