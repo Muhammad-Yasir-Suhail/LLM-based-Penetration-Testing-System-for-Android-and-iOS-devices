@@ -4,12 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
 
 from .adb import Adb
-from .emulator import Emulator
 from .scope import ScopeFilter
-from .ui import UiDriver
+from .runner import run_exploration
 from .vision import make_locator
 
 
@@ -18,7 +16,11 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("run", help="boot AVD, install APK, log in, explore screens")
-    s.add_argument("--avd", required=True)
+    s.add_argument("--avd", default="attached", help="AVD name (not needed with --attach)")
+    s.add_argument("--attach", action="store_true",
+                   help="use the emulator that is already running; do not boot or stop it (CI)")
+    s.add_argument("--min-screens", type=int, default=0,
+                   help="exit with code 1 if fewer screens are found (used by CI)")
     s.add_argument("--apk", required=True)
     s.add_argument("--package", required=True)
     s.add_argument("--user")
@@ -62,26 +64,14 @@ def main(argv=None) -> int:
             print(("IN   " if sc.host_in_scope(h) else "DROP ") + h)
         return 0
 
-    scope = ScopeFilter.from_yaml(a.scope) if a.scope else ScopeFilter(app_package=a.package)
-    scope.app_package = scope.app_package or a.package
-    emu = Emulator(a.avd)
-    emu.start(headless=a.headless)
-    try:
-        emu.install_and_launch(a.apk, a.package)
-        emu.reset_app(a.package)            # clean start, so runs are comparable
-        emu.adb.launch(a.package)
-        time.sleep(8)                       # let the first screen and any dialogs appear
-        ui = UiDriver(emu.adb, scope, verbose=a.verbose,
-                      vision_locator=make_locator(a.vision) if a.vision else None)
-        ui.dismiss_permission_dialogs()
-        if a.user and a.password:
-            ui.fill_login(a.user, a.password)
-        graph = ui.explore()
-        with open(a.out, "w", encoding="utf-8") as fh:
-            json.dump(graph, fh, indent=2)
-        print(f"screens: {len(graph['screens'])}, edges: {len(graph['edges'])} -> {a.out}")
-    finally:
-        emu.stop()
+    graph = run_exploration(avd=a.avd, apk=a.apk, package=a.package, user=a.user,
+                            password=a.password, scope_path=a.scope, headless=a.headless,
+                            vision=a.vision, out=a.out, verbose=a.verbose, attach=a.attach)
+    n = len(graph["screens"])
+    print(f"screens: {n}, edges: {len(graph['edges'])} -> {a.out}")
+    if n < a.min_screens:
+        print(f"FAIL: expected at least {a.min_screens} screens", file=sys.stderr)
+        return 1
     return 0
 
 
