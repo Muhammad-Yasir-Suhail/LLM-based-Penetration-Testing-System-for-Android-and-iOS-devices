@@ -57,7 +57,7 @@ const getBreadcrumbTitle = (path: string) => {
   if (path.startsWith('/correlation')) return 'Multi-Engine Finding Correlation (Demo)';
   if (path.startsWith('/analysis/run')) return 'Agentic Security Analysis Pipeline';
   if (path.startsWith('/analysis')) return 'Security Analysis Runs';
-  if (path.startsWith('/static-analysis')) return 'Static Analysis & Code Viewer';
+  if (path.startsWith('/static-analysis')) return 'Static Analysis';
   if (path.startsWith('/findings')) return 'Security Findings Management';
   if (path.startsWith('/copilot')) return 'Security Copilot (AI Assistant)';
   if (path.startsWith('/reports')) return 'Security Reports & Assessments';
@@ -185,6 +185,7 @@ function CategoryMenu({
 
 export const TopNav: React.FC = () => {
   const pathname = usePathname();
+  const staticAnalysis = pathname.startsWith('/static-analysis');
   const router = useRouter();
   const { mobileOpen, setMobileOpen } = useShell();
   const {
@@ -234,10 +235,10 @@ export const TopNav: React.FC = () => {
           badge: openCriticals > 0 ? `${openCriticals} Crit` : undefined,
           badgeTone: 'critical',
         },
-        { name: 'Attack Surface', href: '/attack-surface', icon: Network, hint: 'Attack surface visualizer', badge: 'Demo Data' },
+        { name: 'Attack Surface', href: '/attack-surface', icon: Network, hint: 'Attack surface visualizer' },
         { name: 'Dynamic Recon', href: '/dynamic-recon', icon: Smartphone, hint: 'Emulator screen graph and scope filter', badge: 'Real Runs' },
-        { name: 'Finding Correlation', href: '/correlation', icon: GitFork, hint: 'Multi-engine finding correlation', badge: 'Demo Data' },
-        { name: 'Static Code Viewer', href: '/static-analysis', icon: Code2, hint: 'Static analysis and code viewer' },
+        { name: 'Finding Correlation', href: '/correlation', icon: GitFork, hint: 'Multi-engine finding correlation' },
+        { name: 'Static Analysis', href: '/static-analysis', icon: Code2, hint: 'APK decompilation, Manifest and code intelligence' },
       ],
     },
     {
@@ -377,7 +378,7 @@ export const TopNav: React.FC = () => {
                   aria-label="Workspace and account"
                 >
                   <img
-                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80"
+                    src="https://api.dicebear.com/7.x/initials/svg?seed=SA"
                     alt=""
                     className="w-7 h-7 rounded-full object-cover ring-1 ring-white/10 grayscale"
                   />
@@ -390,15 +391,15 @@ export const TopNav: React.FC = () => {
                 >
                   <div className="nav-card nav-card--solid w-[280px] p-2">
                     <div className="px-3 py-2.5">
-                      <p className="text-[14px] text-white">Alex Vance</p>
-                      <p className="text-[12px] text-white/45">Lead SecOps Analyst</p>
+                      <p className="text-[14px] text-white">Security Analyst</p>
+                      <p className="text-[12px] text-white/45">VulnScope</p>
                     </div>
                     <div className="mx-3 my-1 h-px bg-white/[0.06]" />
                     <div className="flex items-center gap-3 px-3 py-2.5">
                       <Layers className="w-4 h-4 text-white/45" aria-hidden="true" />
                       <div className="flex-1 min-w-0">
                         <p className="text-[14px] text-white truncate">{activeWorkspace}</p>
-                        <p className="text-[12px] text-white/45 tabular-nums">Score: {workspaceScore.score}/100</p>
+                        <p className="text-[12px] text-white/45 tabular-nums">{staticAnalysis ? 'Prototype workspace score · ' : 'Score: '}{workspaceScore.score}/100</p>
                       </div>
                     </div>
                     <button
@@ -409,7 +410,7 @@ export const TopNav: React.FC = () => {
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 mx-[5px]" aria-hidden="true" />
                       <span>
-                        <span className="block text-[14px] text-emerald-300">Real agent active</span>
+                        <span className="block text-[14px] text-emerald-300">{staticAnalysis ? "Prototype agent status" : "Real agent active"}</span>
                         <span className="block text-[12px] text-white/45">Bounded tool registry running</span>
                       </span>
                     </button>
@@ -477,13 +478,13 @@ export const TopNav: React.FC = () => {
               </button>
 
               <span className="hidden lg:flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-white/[0.08] text-[12px] tabular-nums">
-                <span className="text-white/45">Score</span>
+                <span className="text-white/45">{staticAnalysis ? "Prototype score" : "Score"}</span>
                 <span className="font-mono text-white">{workspaceScore.score}/100</span>
               </span>
 
-              <Link href="/analysis/run" className="btn-app btn-app-primary hidden sm:inline-flex !min-h-[32px]">
+              <Link href={staticAnalysis ? "/static-analysis#intake" : "/analysis/run"} className="btn-app btn-app-primary hidden sm:inline-flex !min-h-[32px]">
                 <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-                New Analysis Run
+                {staticAnalysis ? "New Static Analysis" : "New Analysis Run"}
               </Link>
             </div>
           </div>
@@ -540,15 +541,15 @@ export const TopNav: React.FC = () => {
           <div className="mt-1 pt-3 border-t border-white/[0.06] px-3 space-y-3">
             <div className="flex items-center justify-between text-[13px]">
               <span className="text-white/70">{activeWorkspace}</span>
-              <span className="text-white/45 tabular-nums">Score: {workspaceScore.score}/100</span>
+              <span className="text-white/45 tabular-nums">{staticAnalysis ? 'Prototype workspace score · ' : 'Score: '}{workspaceScore.score}/100</span>
             </div>
             <button type="button" onClick={() => setDemoModalOpen(true)} className="text-[13px] text-emerald-300">
-              Real agent active, bounded tool registry running
+              {staticAnalysis ? "Prototype agent status" : "Real agent active, bounded tool registry running"}
             </button>
             <div className="flex items-center justify-between pb-1">
-              <Link href="/analysis/run" className="btn-app btn-app-primary">
+              <Link href={staticAnalysis ? "/static-analysis#intake" : "/analysis/run"} className="btn-app btn-app-primary">
                 <Activity className="w-3.5 h-3.5" aria-hidden="true" />
-                New Analysis Run
+                {staticAnalysis ? "New Static Analysis" : "New Analysis Run"}
               </Link>
               <Link href="/" className="text-[13px] text-white/60 hover:text-white">
                 Sign out

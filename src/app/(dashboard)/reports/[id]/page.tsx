@@ -195,7 +195,7 @@ export default function ReportPreviewPage() {
         {/* Footer Sign-off */}
         <div className="pt-6 border-t border-slate-800 flex items-center justify-between text-[11px] tabular-nums text-slate-400 print:text-gray-500">
           <span>VulnScope Security Platform, Confidential Assessment</span>
-          <span>Approved by Alex Vance (Lead SecOps)</span>
+          <span>Approved by Security Analyst (VulnScope)</span>
         </div>
       </div>
     </div>

@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "app": {
+    "package_name": "com.android.insecurebankv2",
+    "apk_sha256": "a1f3c9e27b4d5a6f8e0c1b2d3a4f5e6c7b8a9d0e1f2a3b4c5d6e7f8091a2b3c4",
+    "version_name": "1.0",
+    "version_code": "1",
+    "min_sdk": 15,
+    "target_sdk": 22
+  },
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.SEND_SMS",
+    "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.USE_CREDENTIALS",
+    "android.permission.READ_PROFILE"
+  ],
+  "exported_components": [
+    {
+      "type": "activity",
+      "name": "com.android.insecurebankv2.PostLogin",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [],
+      "deeplink_schemes": []
+    },
+    {
+      "type": "activity",
+      "name": "com.android.insecurebankv2.DoTransfer",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [],
+      "deeplink_schemes": []
+    },
+    {
+      "type": "activity",
+      "name": "com.android.insecurebankv2.ViewStatement",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [],
+      "deeplink_schemes": []
+    },
+    {
+      "type": "activity",
+      "name": "com.android.insecurebankv2.ChangePassword",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [],
+      "deeplink_schemes": []
+    },
+    {
+      "type": "receiver",
+      "name": "com.android.insecurebankv2.MyBroadCastReceiver",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [{ "actions": ["theBroadcast"], "categories": [], "schemes": [] }],
+      "deeplink_schemes": []
+    }
+  ],
+  "deeplink_schemes": [],
+  "content_providers": [
+    {
+      "authority": "com.android.insecurebankv2.TrackUserContentProvider",
+      "exported": true,
+      "permission": null,
+      "uris": ["content://com.android.insecurebankv2.TrackUserContentProvider/trackerusers"]
+    }
+  ],
+  "findings": {
+    "ssl_trustmanagers": [
+      {
+        "class": "com.android.insecurebankv2.DoLogin",
+        "method": "checkServerTrusted",
+        "insecure": true,
+        "evidence": "Custom X509TrustManager with empty checkServerTrusted() accepts all certificates."
+      }
+    ],
+    "hardcoded_secrets": [
+      {
+        "class": "com.android.insecurebankv2.CryptoClass",
+        "name": "key",
+        "secret_type": "crypto_key",
+        "value_preview": "This is the base string"
+      },
+      {
+        "class": "com.android.insecurebankv2.PostLogin",
+        "name": "superAdminPin",
+        "secret_type": "password",
+        "value_preview": "1234"
+      }
+    ],
+    "javascript_interfaces": [],
+    "sensitive_storage": [
+      {
+        "class": "com.android.insecurebankv2.LoginActivity",
+        "method": "saveCreds",
+        "store": "SharedPreferences",
+        "encrypted": false,
+        "evidence": "Username and password written to mySharedPreferences in cleartext."
+      },
+      {
+        "class": "com.android.insecurebankv2.DoTransfer",
+        "method": "writeToFile",
+        "store": "ExternalStorage",
+        "encrypted": false,
+        "evidence": "Transfer statement written to external storage without encryption."
+      }
+    ],
+    "crypto_misuse": [
+      {
+        "class": "com.android.insecurebankv2.CryptoClass",
+        "algorithm": "AES",
+        "mode": "ECB",
+        "evidence": "AES/ECB/PKCS5Padding with a hardcoded key derived from a constant base string."
+      }
+    ],
+    "cleartext_endpoints": [
+      { "class": "com.android.insecurebankv2.PostLogin", "url": "http://10.0.2.2:8888/login" }
+    ],
+    "webviews": [],
+    "root_detection": [
+      {
+        "class": "com.android.insecurebankv2.PostLogin",
+        "method": "doesSuperuserApkExist",
+        "evidence": "Checks for /system/app/Superuser.apk only; trivially bypassable."
+      }
+    ]
+  },
+  "class_hierarchy": [
+    { "class": "com.android.insecurebankv2.LoginActivity", "extends": "android.app.Activity", "implements": [] },
+    { "class": "com.android.insecurebankv2.PostLogin", "extends": "android.app.Activity", "implements": [] },
+    { "class": "com.android.insecurebankv2.CryptoClass", "extends": null, "implements": [] },
+    { "class": "com.android.insecurebankv2.MyBroadCastReceiver", "extends": "android.content.BroadcastReceiver", "implements": [] }
+  ]
+}

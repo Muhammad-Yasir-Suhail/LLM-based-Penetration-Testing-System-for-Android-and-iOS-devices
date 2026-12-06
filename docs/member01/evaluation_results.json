@@ -1,0 +1,286 @@
+{
+  "component_extraction": {
+    "tp": 13,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "jaccard": 1.0
+  },
+  "export_semantics": {
+    "correct": 13,
+    "total": 13
+  },
+  "permission_extraction": {
+    "tp": 12,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "jaccard": 1.0
+  },
+  "review_status": "provisional, source-reviewed by agent, independent human review pending",
+  "scope": "Limited preselected indicator predicates and declaration metadata",
+  "controlled": {
+    "javalang": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 44,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "jaccard": 1.0
+    },
+    "tree-sitter": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "tn": 44,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "jaccard": 1.0
+    }
+  },
+  "artifact_predicates": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "tn": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "jaccard": 1.0
+  },
+  "metadata": {
+    "correct": 5,
+    "total": 5
+  },
+  "extraction": {
+    "classes_found": 3,
+    "classes_expected": 3,
+    "signatures_found": 3,
+    "signatures_expected": 3
+  },
+  "coverage": {
+    "failed": 0,
+    "fallback": 0,
+    "incomplete": 0,
+    "primary": 2992,
+    "skipped": 0,
+    "total": 2992
+  },
+  "decoder_telemetry": {
+    "versions": {
+      "java": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.172,
+        "peak_rss_bytes": 2146304,
+        "version": "17.0.21",
+        "diagnostic_codes": [],
+        "diagnostic": "Tool completed"
+      },
+      "jadx": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.921,
+        "peak_rss_bytes": 59994112,
+        "version": "1.5.3",
+        "diagnostic_codes": [],
+        "diagnostic": "Tool completed"
+      },
+      "apktool": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.313,
+        "peak_rss_bytes": 35573760,
+        "version": "2.12.1",
+        "diagnostic_codes": [],
+        "diagnostic": "Tool completed"
+      }
+    },
+    "dex_files": 1,
+    "jadx": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 70.437,
+      "peak_rss_bytes": 951205888,
+      "version": null,
+      "diagnostic_codes": [],
+      "diagnostic": "Tool completed"
+    },
+    "apktool": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 53.015,
+      "peak_rss_bytes": 430149632,
+      "version": null,
+      "diagnostic_codes": [],
+      "diagnostic": "Tool completed"
+    },
+    "total_seconds": 287.282
+  },
+  "benchmark_runs": [
+    {
+      "name": "Hello World",
+      "job": "2b0a276515e64b30b3325d4523451569",
+      "status": "partial",
+      "application": {
+        "package_name": "de.rhab.helloworld",
+        "version_code": 1,
+        "version_name": "1.0"
+      },
+      "sdk": {
+        "minSdkVersion": 21,
+        "targetSdkVersion": 25
+      },
+      "artifacts": {
+        "java": 791,
+        "smali": 2119,
+        "xml": 294
+      },
+      "parsing": {
+        "failed": 0,
+        "fallback": 0,
+        "incomplete": 0,
+        "primary": 791,
+        "skipped": 0,
+        "total": 791
+      },
+      "parsed_coverage": 1.0,
+      "syntax_complete_coverage": 1.0,
+      "classes": 2111,
+      "methods": 16056,
+      "indicators": 5,
+      "origins": {
+        "application": 19,
+        "dependency": 2092,
+        "unknown": 0
+      },
+      "stub_methods": 14,
+      "warnings": [
+        "jadx failed",
+        "Reconstructed method stubs require manual review"
+      ],
+      "timings": {
+        "jadx": 33.516,
+        "apktool": 28.828
+      },
+      "decoder_peak_rss_bytes": {
+        "jadx": 625491968,
+        "apktool": 297656320
+      },
+      "final_extraction_seconds": null
+    },
+    {
+      "name": "InsecureBankv2",
+      "job": "3ce9b7e75314483ba16150710b537753",
+      "status": "partial",
+      "application": {
+        "package_name": "com.android.insecurebankv2",
+        "version_code": 1,
+        "version_name": "1.0"
+      },
+      "sdk": {
+        "minSdkVersion": 15,
+        "targetSdkVersion": 22
+      },
+      "artifacts": {
+        "java": 2992,
+        "smali": 6529,
+        "xml": 239
+      },
+      "parsing": {
+        "failed": 0,
+        "fallback": 0,
+        "incomplete": 0,
+        "primary": 2992,
+        "skipped": 0,
+        "total": 2992
+      },
+      "parsed_coverage": 1.0,
+      "syntax_complete_coverage": 1.0,
+      "classes": 6413,
+      "methods": 33982,
+      "indicators": 44,
+      "origins": {
+        "application": 49,
+        "dependency": 6334,
+        "unknown": 30
+      },
+      "stub_methods": 49,
+      "warnings": [
+        "Namespaced permission element retained, platform grant semantics unverified",
+        "Reconstructed method stubs require manual review"
+      ],
+      "timings": {
+        "jadx": 70.437,
+        "apktool": 53.015
+      },
+      "decoder_peak_rss_bytes": {
+        "jadx": 951205888,
+        "apktool": 430149632
+      },
+      "final_extraction_seconds": null
+    },
+    {
+      "name": "AndroGoat",
+      "job": "c118cf397d5d43beb1869cf1178ba7b8",
+      "status": "partial",
+      "application": {
+        "package_name": "owasp.sat.agoat",
+        "version_code": 1,
+        "version_name": "1.0"
+      },
+      "sdk": {
+        "minSdkVersion": 19,
+        "targetSdkVersion": 33
+      },
+      "artifacts": {
+        "java": 3303,
+        "smali": 7448,
+        "xml": 917
+      },
+      "parsing": {
+        "failed": 0,
+        "fallback": 26,
+        "incomplete": 23,
+        "primary": 2973,
+        "skipped": 304,
+        "total": 3303
+      },
+      "parsed_coverage": 0.9079624583711777,
+      "syntax_complete_coverage": 0.9009990917347865,
+      "classes": 6749,
+      "methods": 43511,
+      "indicators": 21,
+      "origins": {
+        "application": 159,
+        "dependency": 4322,
+        "unknown": 2268
+      },
+      "stub_methods": 293,
+      "warnings": [
+        "jadx failed",
+        "Source coverage incomplete",
+        "Reconstructed method stubs require manual review"
+      ],
+      "timings": {
+        "jadx": 149.344,
+        "apktool": 121.0
+      },
+      "decoder_peak_rss_bytes": {
+        "jadx": 977330176,
+        "apktool": 506441728
+      },
+      "final_extraction_seconds": 172.875
+    }
+  ],
+  "measurement_note": "Decoder times and direct-process sampled RSS are measured. Separate artifact re-extraction time is available for AndroGoat. Parsing coverage and provisional reference accuracy are different quantities."
+}

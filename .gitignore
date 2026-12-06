@@ -27,4 +27,16 @@ storage/
 *.dex
 *.pdf
 scripts/generate_pdf_report.py
+# Local editor / tooling (never commit)
 .claude/
+
+# Python (main-engine / Member 2 module, backend, member3)
+.venv/
+.venv_m2/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tsbuildinfo
+
+# Large generated benchmark report
+/docs/member01/examples/app_schema.json

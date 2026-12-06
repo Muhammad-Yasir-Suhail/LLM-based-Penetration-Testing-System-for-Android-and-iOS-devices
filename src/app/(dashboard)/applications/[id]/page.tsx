@@ -71,7 +71,7 @@ export default function ApplicationDetailPage() {
         type: 'Executive Summary',
         applicationName: application.name,
         version: application.currentVersion,
-        generatedBy: 'Alex Vance',
+        generatedBy: 'Security Analyst',
         securityScore: application.securityScore,
         findingsCount: appFindings.length,
         downloadSize: '2.8 MB PDF',

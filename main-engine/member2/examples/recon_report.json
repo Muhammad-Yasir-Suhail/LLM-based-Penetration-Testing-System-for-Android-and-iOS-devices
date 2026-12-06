@@ -1,0 +1,196 @@
+{
+  "benchmarks": [
+    {
+      "app": "com.android.insecurebankv2",
+      "benchmark": "InsecureBankv2",
+      "overall": {
+        "tp": 13,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.9286,
+        "recall": 0.9286,
+        "f1": 0.9286,
+        "jaccard": 0.8667
+      },
+      "per_category": {
+        "cleartext_endpoints": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "content_provider": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "crypto_misuse": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "exported_components": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "hardcoded_secrets": {
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "jaccard": 0.5
+        },
+        "root_detection": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "sensitive_storage": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "jaccard": 0.6667
+        },
+        "ssl_trustmanagers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        }
+      },
+      "false_positives": [
+        "hardcoded_secrets::com.android.insecurebankv2.PostLogin.superAdminPin"
+      ],
+      "false_negatives": [
+        "sensitive_storage::com.android.insecurebankv2.PostLogin:File"
+      ]
+    },
+    {
+      "app": "owasp.sat.agoat",
+      "benchmark": "AndroGoat",
+      "overall": {
+        "tp": 10,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.9091,
+        "recall": 0.9091,
+        "f1": 0.9091,
+        "jaccard": 0.8333
+      },
+      "per_category": {
+        "crypto_misuse": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "exported_components": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "hardcoded_secrets": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "javascript_interfaces": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "root_detection": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "sensitive_storage": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "jaccard": 0.6667
+        },
+        "ssl_trustmanagers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "jaccard": 1.0
+        },
+        "webviews": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "jaccard": 0.0
+        }
+      },
+      "false_positives": [
+        "webviews::owasp.sat.agoat.WebViewActivity"
+      ],
+      "false_negatives": [
+        "sensitive_storage::owasp.sat.agoat.InsecureDataStorage3Activity:File"
+      ]
+    }
+  ],
+  "macro_average": {
+    "precision": 0.9188,
+    "recall": 0.9188,
+    "f1": 0.9188,
+    "jaccard": 0.85
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "standard": "OWASP MASVS v2.0",
+  "vectors": [
+    {
+      "id": "MASVS-STORAGE-1",
+      "title": "Secure storage of sensitive data",
+      "tags": ["insecure_storage", "storage", "sharedpreferences", "sqlite", "hardcoded_secret", "credentials"],
+      "summary": "The app must not store sensitive data (credentials, tokens, PII) in cleartext in SharedPreferences, SQLite, files or external storage.",
+      "test": "Inspect decompiled storage writes and confirm at runtime that saved values are unencrypted.",
+      "remediation": "Store secrets with Android Keystore-backed encryption (EncryptedSharedPreferences / Jetpack Security); never persist raw passwords."
+    },
+    {
+      "id": "MASVS-STORAGE-2",
+      "title": "No sensitive data leaks",
+      "tags": ["logging", "clipboard", "data_leak", "logcat", "storage"],
+      "summary": "Sensitive data must not leak via logs, clipboard, screenshots, backups or IPC.",
+      "test": "Monitor android.util.Log, clipboard and backup for sensitive values.",
+      "remediation": "Strip debug logging in release builds; set android:allowBackup=false; mark sensitive fields FLAG_SECURE."
+    },
+    {
+      "id": "MASVS-CRYPTO-1",
+      "title": "Strong cryptography",
+      "tags": ["weak_crypto", "crypto", "cipher", "aes", "des", "ecb"],
+      "summary": "The app must use strong, standard cryptographic primitives and modes; weak algorithms (DES, RC4) and insecure modes (ECB) are prohibited.",
+      "test": "Trace Cipher usage; flag DES/RC4/ECB and hardcoded keys.",
+      "remediation": "Use AES-256-GCM with random IVs and Keystore-managed keys; never hardcode keys."
+    },
+    {
+      "id": "MASVS-CRYPTO-2",
+      "title": "Proper key management",
+      "tags": ["crypto", "keystore", "key_management"],
+      "summary": "Cryptographic keys must be generated and stored in the Android Keystore, ideally with user-authentication binding.",
+      "test": "Inspect KeyGenParameterSpec and KeyStore usage.",
+      "remediation": "Generate keys in the Keystore with setUserAuthenticationRequired where appropriate."
+    },
+    {
+      "id": "MASVS-NETWORK-1",
+      "title": "Secure network communication and pinning",
+      "tags": ["ssl_pinning", "network", "trustmanager", "certificatepinner", "hostnameverifier"],
+      "summary": "The app must verify TLS certificates and may pin them; permissive TrustManagers or disabled hostname checks are vulnerabilities.",
+      "test": "Review X509TrustManager/CertificatePinner; confirm MITM is blocked without a bypass.",
+      "remediation": "Validate the full chain; pin via network_security_config; never ship an empty checkServerTrusted."
+    },
+    {
+      "id": "MASVS-NETWORK-2",
+      "title": "No cleartext and endpoint integrity",
+      "tags": ["network", "cleartext", "api", "mitmproxy"],
+      "summary": "All network traffic must use TLS; cleartext HTTP endpoints are prohibited.",
+      "test": "Intercept traffic; flag any http:// endpoints and sensitive data in transit.",
+      "remediation": "Set cleartextTrafficPermitted=false; move all endpoints to HTTPS."
+    },
+    {
+      "id": "MASVS-PLATFORM-1",
+      "title": "Secure IPC and exported components",
+      "tags": ["platform", "exported_component", "intent", "deeplink"],
+      "summary": "Exported Activities, Services, Receivers and deep links must enforce permissions and validate input.",
+      "test": "Enumerate android:exported='true' components and drive them from adb/another app.",
+      "remediation": "Set exported=false unless required; enforce signature permissions; validate intent extras and deep-link parameters."
+    },
+    {
+      "id": "MASVS-PLATFORM-2",
+      "title": "Safe WebViews and content providers",
+      "tags": ["platform", "webview", "javascriptinterface", "content_provider", "sqli"],
+      "summary": "WebView JavaScript bridges and exported content providers must not expose native capability or injectable queries.",
+      "test": "Review @JavascriptInterface bindings and query exported content:// URIs for SQLi.",
+      "remediation": "Avoid addJavascriptInterface on untrusted content; parameterise provider queries; require permissions."
+    },
+    {
+      "id": "MASVS-AUTH-1",
+      "title": "Authentication integrity",
+      "tags": ["auth", "biometric", "session"],
+      "summary": "Local authentication (including biometrics) must be enforced server-side and resist instrumentation bypass.",
+      "test": "Attempt to bypass auth callbacks with Frida.",
+      "remediation": "Gate sensitive actions on server-verified sessions, not only local biometric callbacks."
+    },
+    {
+      "id": "MASVS-AUTH-2",
+      "title": "Authorization (IDOR/BOLA)",
+      "tags": ["authz", "idor", "bola", "api"],
+      "summary": "The backend must enforce object-level authorization; the client must not be the only gate.",
+      "test": "Tamper with object identifiers in intercepted API calls and check for unauthorized access.",
+      "remediation": "Enforce per-object ownership checks on every server endpoint."
+    },
+    {
+      "id": "MASVS-AUTH-3",
+      "title": "Business-logic integrity",
+      "tags": ["business_logic", "invariant", "authz"],
+      "summary": "Server-side logic must enforce business invariants (e.g. Balance >= Withdrawal) regardless of client state.",
+      "test": "Synthesise payloads that violate inferred invariants and check for HTTP 200 without validation.",
+      "remediation": "Validate every invariant on the server; never trust client-sent amounts, steps or flags."
+    },
+    {
+      "id": "MASVS-RESILIENCE-1",
+      "title": "Anti-tampering and anti-instrumentation",
+      "tags": ["resilience", "root_detection", "frida", "anti_tamper"],
+      "summary": "The app should detect rooting/instrumentation, but such controls are defence-in-depth, not a substitute for secure design.",
+      "test": "Bypass root/Frida detection and confirm the app still protects sensitive data.",
+      "remediation": "Layer detection with real protections; assume a rooted device for threat modelling."
+    }
+  ]
+}

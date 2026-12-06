@@ -129,10 +129,15 @@ export default function FindingsPage() {
     };
   }, []);
 
-  // Combine real findings with baseline sample data (explicitly tagged)
+  // Combine real findings with baseline sample data (explicitly tagged).
+  // Skip context findings whose session is already represented in the server-fetched
+  // real set, so a live run is not counted twice (once real, once sample).
+  const realSessionIds = new Set(realFindings.map((r) => r.sessionId).filter(Boolean));
   const allTaggedFindings: Finding[] = [
     ...realFindings,
-    ...sampleFindings.map((f) => ({ ...f, isRealRun: false }))
+    ...sampleFindings
+      .filter((f) => !(f.sessionId && realSessionIds.has(f.sessionId)))
+      .map((f) => ({ ...f, isRealRun: false }))
   ];
 
   // Filter findings
@@ -162,6 +167,7 @@ export default function FindingsPage() {
   });
 
   const categories = Array.from(new Set(allTaggedFindings.map((f) => f.category)));
+  const sampleCount = allTaggedFindings.filter((f) => !f.isRealRun).length;
 
   // Dynamic counts reflecting active dataset
   const openCount = filteredFindings.filter((f) => f.status === 'Open').length;
@@ -250,7 +256,7 @@ export default function FindingsPage() {
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Sample Data ({sampleFindings.length})
+              Sample Data ({sampleCount})
             </button>
           </div>
         </div>

@@ -91,6 +91,32 @@ export default function AttackSurfacePage() {
     }
   };
 
+  if (attackSurfaceNodes.length === 0 || !activeApp) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-[28px] sm:text-[36px] leading-[1.1] font-medium text-white font-sans">
+            Attack Surface Explorer
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            Map exposed IPC components, permissions, network sockets, cryptographic APIs, and reachability paths.
+          </p>
+        </div>
+        <div className="flex flex-col items-center justify-center text-center rounded-2xl border border-white/[0.06] bg-white/[0.02] py-20 px-6">
+          <Layers className="w-10 h-10 text-slate-500 mb-4" />
+          <h2 className="text-lg font-medium text-white">No attack surface mapped yet</h2>
+          <p className="text-sm text-slate-400 mt-2 max-w-md">
+            The interactive topology is built from analyzed application components. Run an APK
+            analysis to populate the attack surface graph.
+          </p>
+          <Link href="/analysis/run" className="btn-app btn-app-secondary mt-6">
+            <span>Run New APK Analysis</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}

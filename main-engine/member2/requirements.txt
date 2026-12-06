@@ -1,0 +1,13 @@
+# Member 2 (feature/finetune-ptg-eval) - local module dependencies.
+# The local engine deliberately runs on a tiny footprint: only NetworkX is required.
+# Retrieval, prompt assembly, dataset generation, evaluation and the Ollama client use
+# the Python standard library, so every module is independently testable offline.
+
+networkx>=3.0
+
+# -- Development --
+pytest>=7.0
+
+# -- Fine-tuning (Step 2) runs on Google Colab, NOT locally --
+# Install these only in the Colab T4 runtime (see finetune/requirements-colab.txt and the
+# Qwen_QLoRA_Unsloth_Colab.ipynb notebook). They are intentionally not required here.

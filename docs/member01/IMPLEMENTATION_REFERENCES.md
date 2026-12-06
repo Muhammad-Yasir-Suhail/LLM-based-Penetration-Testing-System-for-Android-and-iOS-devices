@@ -1,0 +1,17 @@
+# Verified implementation references and decisions
+
+Reviewed 5 December 2026. These references guide behavior and rule associations. A standards mapping identifies a review topic and does not establish a confirmed weakness.
+
+- Android application attributes specify target-28 cleartext defaults and the network security configuration override. Manifest interpretations retain platform conditions and unresolved values. [Android application reference](https://developer.android.com/guide/topics/manifest/application-element)
+- Android 12 requires explicit export for intent-filter components targeting API 31 or newer. Missing declarations stay unresolved. [Android 12 behavior](https://developer.android.com/about/versions/12/behavior-changes-12)
+- The previously reviewed provider reference establishes target-17 defaults and legacy platform dependence. The reference was unavailable on this pass. [Provider reference](https://developer.android.com/guide/topics/manifest/provider-element)
+- DEX is a register-based binary representation with indexed strings, types and methods. String presence alone cannot establish a Java method's ownership and syntax context. [AOSP DEX format](https://source.android.com/docs/core/runtime/dex-format)
+- JADX reconstructs Java and warns that decompilation can be incomplete. Nonzero exits retain actual output and partial status. [JADX repository](https://github.com/skylot/jadx)
+- javalang targets Java 8. The secondary parser traverses Tree-sitter Java syntax nodes and preserves syntax recovery status. Tests compare equivalent supported declarations. [javalang](https://github.com/c2nes/javalang), [Tree-sitter Java grammar](https://github.com/tree-sitter/tree-sitter-java/blob/master/grammar.js)
+- Apktool's SDK/version metadata was directly verified in the local decoded apktool.yml files. Safe YAML loading supplements decoded XML, with conflicts retained as unknown. The requested decoding documentation endpoint was unavailable.
+- Network validation maps to MASVS-NETWORK-1 and CWE-295 as review topics. Embedded credential indicators map to MASVS-STORAGE-1 and CWE-798. WebView exposure maps to MASVS-PLATFORM-2. Storage API presence maps only to the storage review category. [MASVS](https://mas.owasp.org/MASVS/), [MASTG](https://mas.owasp.org/MASTG/), [CWE-295](https://cwe.mitre.org/data/definitions/295.html), [CWE-798](https://cwe.mitre.org/data/definitions/798.html)
+- The three original specifications assign four independent static deliverables to Member 01 in FYP-1. The broader PDF and pipeline describe future device and dynamic work. This correction pass remains within APK decompilation, Manifest metadata, syntax-tree extraction and schema delivery.
+
+Schema 1.1.0 retains the earlier top-level handoff sections and adds explicit ownership, provenance, source coverage, origin classification and semantic validation. Consumers should version-check and use 1.1.0 for strict validation. Legacy reports require re-extraction from retained decoded artifacts. No metadata should be guessed during migration.
+
+Evaluation annotations are provisional and require independent human review. Metrics score only listed category-presence predicates or declaration targets. They do not estimate whole-app vulnerability recall. Obfuscation, unresolved receiver types, native libraries, reflection, source reconstruction errors and runtime state constrain static conclusions.

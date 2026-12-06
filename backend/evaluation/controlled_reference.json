@@ -1,0 +1,68 @@
+{
+  "review_status": "provisional, requires independent human review",
+  "unit": "indicator type presence per file, not vulnerability exploitability",
+  "cases": [
+    {
+      "id": "benign_verify",
+      "source": "class A { boolean verify(String value){return true;} }",
+      "expected": []
+    },
+    {
+      "id": "tls_empty",
+      "source": "class A implements X509TrustManager { void checkServerTrusted(X509Certificate[] c,String a){} }",
+      "expected": [
+        "tls_validation"
+      ]
+    },
+    {
+      "id": "tls_delegate",
+      "source": "class A implements HostnameVerifier { boolean verify(String h, SSLSession s){return d.verify(h,s);} }",
+      "expected": [
+        "tls_validation"
+      ]
+    },
+    {
+      "id": "secret",
+      "source": "class A { String apiKey=\"SYNTHETIC-ONLY-123\"; }",
+      "expected": [
+        "secret_literal"
+      ]
+    },
+    {
+      "id": "regex",
+      "source": "class A { String passwordPattern=\"regex-only\"; }",
+      "expected": []
+    },
+    {
+      "id": "bridge",
+      "source": "class A { @JavascriptInterface public void run(){} }",
+      "expected": [
+        "webview_interface"
+      ]
+    },
+    {
+      "id": "webview",
+      "source": "class A { WebView v; void run(){v.setJavaScriptEnabled(true);} }",
+      "expected": [
+        "webview_configuration"
+      ]
+    },
+    {
+      "id": "lookalike",
+      "source": "class A { Object v; void run(){v.setJavaScriptEnabled(true);} }",
+      "expected": []
+    },
+    {
+      "id": "storage",
+      "source": "class A extends Activity { void run(){getSharedPreferences(\"prefs\",0);} }",
+      "expected": [
+        "storage_reference"
+      ]
+    },
+    {
+      "id": "unknown_storage",
+      "source": "class A { Object c; void run(){c.getSharedPreferences(\"prefs\",0);} }",
+      "expected": []
+    }
+  ]
+}
