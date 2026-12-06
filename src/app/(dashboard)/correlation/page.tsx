@@ -48,6 +48,33 @@ export default function CorrelationPage() {
     }
   };
 
+  if (!selectedIssue) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-[28px] sm:text-[36px] leading-[1.1] font-medium text-white font-sans">
+            Cross-Engine Finding Correlation
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            SentinelX correlates raw findings across multiple engines into unified systemic issues.
+          </p>
+        </div>
+        <div className="flex flex-col items-center justify-center text-center rounded-2xl border border-white/[0.06] bg-white/[0.02] py-20 px-6">
+          <GitFork className="w-10 h-10 text-slate-500 mb-4" />
+          <h2 className="text-lg font-medium text-white">No correlated issues yet</h2>
+          <p className="text-sm text-slate-400 mt-2 max-w-md">
+            Cross-engine correlations appear here once analysis runs produce findings to correlate.
+            Run an APK analysis to populate this view.
+          </p>
+          <Link href="/analysis/run" className="btn-app btn-app-secondary mt-6">
+            <Terminal className="w-3.5 h-3.5" />
+            <span>Run New APK Analysis</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}

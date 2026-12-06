@@ -28,6 +28,7 @@ import {
   Check
 } from 'lucide-react';
 import { AnalysisSession, ActionExecutionRecord, SecurityFinding } from '@/types/agent';
+import { useAppState } from '@/context/AppStateContext';
 import { ViewTabs } from '@/components/ui/ViewTabs';
 
 interface UploadConfig {
@@ -127,6 +128,7 @@ export default function RunAnalysisPage() {
       .catch(() => {});
   }, []);
   
+  const { ingestRealRun } = useAppState();
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [session, setSession] = useState<AnalysisSession | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -234,6 +236,8 @@ export default function RunAnalysisPage() {
       }
 
       setSession(data.session);
+      // Feed the real agent-run output into the dashboard (applications, findings, analyses, activity).
+      try { ingestRealRun(data.session); } catch { /* dashboard ingest is best-effort */ }
       // Auto-expand last step
       if (data.session.executionTrace?.length) {
         setExpandedSteps({ [data.session.executionTrace.length]: true });

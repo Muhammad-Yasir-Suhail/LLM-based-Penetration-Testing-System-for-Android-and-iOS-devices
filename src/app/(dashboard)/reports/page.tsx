@@ -27,7 +27,7 @@ export default function ReportsPage() {
       type: 'Executive Summary',
       applicationName: selectedApp,
       version: 'v4.2.1',
-      generatedBy: 'Alex Vance',
+      generatedBy: 'Security Analyst',
       securityScore: 82,
       findingsCount: 12,
       downloadSize: '2.6 MB PDF',

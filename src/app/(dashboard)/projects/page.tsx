@@ -83,7 +83,7 @@ export default function ProjectsPage() {
       platforms: selectedPlatforms,
       applicationsCount: uploadedFile ? 1 : 0,
       status: 'Healthy',
-      leadEngineer: 'Alex Vance',
+      leadEngineer: 'Security Analyst',
       leadAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80'
     });
 
