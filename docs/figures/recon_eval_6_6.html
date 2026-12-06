@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Figure 6.6 — Phase-1 Reconnaissance Evaluation Results</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0b1120; color: #e5edf7;
+  }
+  .card {
+    max-width: 920px; margin: 0 auto;
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 16px;
+    padding: 36px 40px; box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  }
+  .eyebrow { color: #38bdf8; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+  h1 { font-size: 26px; margin: 8px 0 4px; font-weight: 650; }
+  .sub { color: #94a3b8; font-size: 14px; margin-bottom: 26px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 13px 16px; text-align: center; }
+  th { background: #1e293b; color: #cbd5e1; font-weight: 600; font-size: 13px; letter-spacing: .03em; }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid #1e293b; }
+  tbody tr:last-child { border-bottom: none; }
+  .bench { font-weight: 600; color: #f1f5f9; }
+  .pkg { display:block; color:#64748b; font-size:12px; font-weight:400; margin-top:2px; }
+  .macro { background: #0c2a3f; }
+  .macro td { font-weight: 700; color: #7dd3fc; font-size: 16px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .foot { margin-top: 22px; display:flex; gap:28px; flex-wrap:wrap; color:#94a3b8; font-size:13px; }
+  .foot b { color:#e2e8f0; }
+  .tag { display:inline-block; padding:3px 10px; border-radius:999px; background:#052e23; color:#34d399; border:1px solid #14532d; font-size:12px; font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="eyebrow">VulnScope · Member 2 · <span class="tag">Reproducible</span></div>
+    <h1>Phase-1 Reconnaissance Evaluation</h1>
+    <div class="sub">Detector output vs. expert ground-truth keys on standard vulnerable-app benchmarks
+      (<code>member2.eval.recon_eval</code>). Metrics: Precision / Recall / F1 / Jaccard.</div>
+    <table>
+      <thead>
+        <tr><th>Benchmark</th><th>Precision</th><th>Recall</th><th>F1</th><th>Jaccard</th><th>TP</th><th>FP</th><th>FN</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="bench">InsecureBankv2 <span class="pkg">com.android.insecurebankv2</span></td>
+          <td class="num">0.929</td><td class="num">0.929</td><td class="num">0.929</td><td class="num">0.867</td>
+          <td class="num">13</td><td class="num">1</td><td class="num">1</td>
+        </tr>
+        <tr>
+          <td class="bench">AndroGoat <span class="pkg">owasp.sat.agoat</span></td>
+          <td class="num">0.909</td><td class="num">0.909</td><td class="num">0.909</td><td class="num">0.833</td>
+          <td class="num">10</td><td class="num">1</td><td class="num">1</td>
+        </tr>
+        <tr class="macro">
+          <td>Macro Average</td>
+          <td class="num">0.919</td><td class="num">0.919</td><td class="num">0.919</td><td class="num">0.850</td>
+          <td class="num">—</td><td class="num">—</td><td class="num">—</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="foot">
+      <div><b>Expected residuals (by design):</b> InsecureBankv2 <code>superAdminPin</code> UI-constant FP + <code>PostLogin:File</code> logging FN; AndroGoat duplicate <code>WebViewActivity</code> FP + <code>InsecureDataStorage3Activity:File</code> FN.</div>
+    </div>
+  </div>
+</body>
+</html>
