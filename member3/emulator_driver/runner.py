@@ -17,9 +17,13 @@ def run_exploration(*, avd: str, apk: str, package: str, user: str = None,
                     out: str = None, verbose: bool = False,
                     on_event: Optional[Callable[[dict], None]] = None,
                     should_stop: Optional[Callable[[], bool]] = None,
+                    attach: bool = False,
                     emulator_factory=Emulator, settle_after_launch: float = 8) -> dict:
     """Boot the AVD, install + clean-start the app, log in, explore, stop the AVD.
-    Returns the screen graph. `on_event` receives progress dicts as they happen."""
+    Returns the screen graph. `on_event` receives progress dicts as they happen.
+
+    attach=True uses an emulator that is already running (for example the one a
+    CI job started): it is neither booted nor stopped here."""
     def emit(**e):
         if on_event:
             on_event(e)
@@ -28,8 +32,11 @@ def run_exploration(*, avd: str, apk: str, package: str, user: str = None,
     scope.app_package = scope.app_package or package
     emu = emulator_factory(avd)
     try:
-        emit(type="status", state="booting", msg=f"Starting emulator {avd}")
-        emu.start(headless=headless)
+        if attach:
+            emit(type="status", state="attached", msg="Using the emulator that is already running")
+        else:
+            emit(type="status", state="booting", msg=f"Starting emulator {avd}")
+            emu.start(headless=headless)
         emit(type="status", state="installing", msg="Installing the app and clearing its data")
         emu.install_and_launch(apk, package)
         emu.reset_app(package)              # clean start, so runs are comparable
@@ -54,5 +61,6 @@ def run_exploration(*, avd: str, apk: str, package: str, user: str = None,
         emit(type="done", screens=len(graph["screens"]), edges=len(graph["edges"]))
         return graph
     finally:
-        emit(type="status", state="shutdown", msg="Stopping emulator")
-        emu.stop()
+        if not attach:
+            emit(type="status", state="shutdown", msg="Stopping emulator")
+            emu.stop()

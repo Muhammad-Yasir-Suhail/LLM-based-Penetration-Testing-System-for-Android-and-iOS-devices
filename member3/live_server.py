@@ -174,10 +174,11 @@ def main(argv=None) -> None:
     ap.add_argument("--vision", default=None)
     ap.add_argument("--out", default="screen_graph_live.json")
     ap.add_argument("--headless", action="store_true", help="hide the emulator window (default: visible)")
+    ap.add_argument("--verbose", action="store_true", help="print every driver decision in this terminal")
     ap.add_argument("--port", type=int, default=8765)
     a = ap.parse_args(argv)
     params = dict(avd=a.avd, apk=a.apk, package=a.package, user=a.user, password=a.password,
-                  scope_path=a.scope, vision=a.vision, out=a.out, headless=a.headless)
+                  scope_path=a.scope, vision=a.vision, out=a.out, headless=a.headless, verbose=a.verbose)
     srv = serve(RunManager(run_exploration, params), a.port)
     print(f"Live demo server on http://127.0.0.1:{a.port}  (AVD {a.avd}, app {a.package})")
     print("Open http://localhost:3000/dynamic-recon and press Run. Ctrl+C to quit.")

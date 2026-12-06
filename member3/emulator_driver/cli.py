@@ -16,7 +16,11 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("run", help="boot AVD, install APK, log in, explore screens")
-    s.add_argument("--avd", required=True)
+    s.add_argument("--avd", default="attached", help="AVD name (not needed with --attach)")
+    s.add_argument("--attach", action="store_true",
+                   help="use the emulator that is already running; do not boot or stop it (CI)")
+    s.add_argument("--min-screens", type=int, default=0,
+                   help="exit with code 1 if fewer screens are found (used by CI)")
     s.add_argument("--apk", required=True)
     s.add_argument("--package", required=True)
     s.add_argument("--user")
@@ -62,8 +66,12 @@ def main(argv=None) -> int:
 
     graph = run_exploration(avd=a.avd, apk=a.apk, package=a.package, user=a.user,
                             password=a.password, scope_path=a.scope, headless=a.headless,
-                            vision=a.vision, out=a.out, verbose=a.verbose)
-    print(f"screens: {len(graph['screens'])}, edges: {len(graph['edges'])} -> {a.out}")
+                            vision=a.vision, out=a.out, verbose=a.verbose, attach=a.attach)
+    n = len(graph["screens"])
+    print(f"screens: {n}, edges: {len(graph['edges'])} -> {a.out}")
+    if n < a.min_screens:
+        print(f"FAIL: expected at least {a.min_screens} screens", file=sys.stderr)
+        return 1
     return 0
 
 

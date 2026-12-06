@@ -167,3 +167,24 @@ def test_failure_is_streamed_as_error_event():
     time.sleep(0.2)
     assert mgr.events[-1] == {"type": "error", "msg": "RuntimeError: adb not found"}
     assert not mgr.running
+
+
+def test_attach_mode_does_not_boot_or_stop_the_emulator():
+    StubEmu.log = []
+    events = []
+    g = run_exploration(avd="x", apk="a.apk", package="com.bank.app", on_event=events.append,
+                        attach=True, emulator_factory=StubEmu, settle_after_launch=0)
+    assert StubEmu.log == ["install", "reset"]        # no "start", no "stop"
+    assert events[0]["state"] == "attached" and g["screens"]
+
+
+def test_cli_min_screens_sets_exit_code(monkeypatch, capsys):
+    from emulator_driver import cli
+
+    def fake_run(**kw):
+        return {"screens": {"a": {}, "b": {}}, "edges": []}
+    monkeypatch.setattr(cli, "run_exploration", fake_run)
+    base = ["run", "--attach", "--apk", "a.apk", "--package", "p"]
+    assert cli.main(base + ["--min-screens", "2"]) == 0
+    assert cli.main(base + ["--min-screens", "3"]) == 1
+    assert "expected at least 3" in capsys.readouterr().err
