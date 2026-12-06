@@ -31,9 +31,34 @@ logging FN; AndroGoat duplicate `WebViewActivity` FP + `InsecureDataStorage3Acti
 Scoring the held-out set's gold reference answers validates the harness:
 `owasp_ok 1.000 · frida_ok 1.000 · remediation_ok 1.000 · grounded_ok 1.000 · overall 1.000` (n=107).
 
-## PENDING — live base-vs-fine-tuned comparison
-`model_eval --model pentest-qwen --base-model qwen2.5-coder:3b --host <OLLAMA_HOST>` needs the
-served model. In the autonomous run the **free Cloudflare quick tunnel did not register a public
-URL** (rate-limited), so the live table could not be produced. To complete it, serve the model
-(stable tunnel, a persistent host, or Kaggle) and run the command above; the fine-tuned model is
-already trained and its GGUF exported.
+## Step 5c — LIVE base-vs-fine-tuned comparison (served model) — DONE
+The fine-tuned model was served from Colab (Ollama + Cloudflare tunnel) and the **base**
+`qwen2.5-coder:3b` and **fine-tuned** `pentest-qwen` were each queried on **all 107** held-out
+findings (214 generations, 0 errors). Automatic answer scoring:
+
+| metric | base `qwen2.5-coder:3b` | fine-tuned `pentest-qwen` |
+|---|---|---|
+| **overall** | **0.215** | **0.766** |
+| owasp_ok (correct MASVS cited) | 0.598 | 0.822 |
+| grounded_ok (no hallucinated class/method/URI) | 0.467 | 0.935 |
+| frida_ok (produces a Frida hook) | 1.000 | 0.972 |
+| remediation_ok (produces a patch) | 1.000 | 1.000 |
+| n | 107 | 107 |
+
+**Takeaway:** fine-tuning raises overall answer quality **~3.5×** (0.215 → 0.766). The decisive
+gains are **grounding** (0.467 → 0.935 — the base model invents class/method names; the fine-tuned
+one stays faithful to the finding) and **OWASP-control citation** (0.598 → 0.822). Both models
+almost always emit *a* hook and *a* remediation block (so `frida_ok`/`remediation_ok` are high for
+both — the base's 1.000 frida_ok includes hooks against hallucinated identifiers), which is exactly
+why `grounded_ok` and `owasp_ok` are the metrics that separate them.
+
+Reproduce: serve the GGUF (`finetune/HOW_TO_RUN.md`), then
+`model_eval --model pentest-qwen --base-model qwen2.5-coder:3b --host <OLLAMA_HOST>`.
+
+### Serving notes (fixes applied during the live run)
+- Unsloth writes the GGUF to `qwen_ast_pentest_lora_gguf/` (a `*_gguf` sibling of `OUTPUT_DIR`),
+  so the Ollama cell must glob for it recursively, not at `OUTPUT_DIR/*.gguf`.
+- The current Ollama install script needs `zstd` (`apt-get install -y zstd`) to unpack
+  `ollama-linux-amd64.tar.zst`.
+- Ollama rejects non-local `Host` headers (403) behind a tunnel; run cloudflared with
+  `--http-host-header localhost:11434`.

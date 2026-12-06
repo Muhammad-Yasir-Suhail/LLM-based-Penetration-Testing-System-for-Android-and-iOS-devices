@@ -1,0 +1,23 @@
+{
+  "fine_tuned": {
+    "frida_ok": 0.972,
+    "grounded_ok": 0.935,
+    "overall": 0.766,
+    "owasp_ok": 0.822,
+    "remediation_ok": 1.0,
+    "n": 107
+  },
+  "base": {
+    "frida_ok": 1.0,
+    "grounded_ok": 0.467,
+    "overall": 0.215,
+    "owasp_ok": 0.598,
+    "remediation_ok": 1.0,
+    "n": 107
+  },
+  "errors": {
+    "fine_tuned": 0,
+    "base": 0
+  },
+  "elapsed_s": 2120.0
+}
