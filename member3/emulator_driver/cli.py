@@ -19,6 +19,8 @@ def main(argv=None) -> int:
     s.add_argument("--avd", default="attached", help="AVD name (not needed with --attach)")
     s.add_argument("--attach", action="store_true",
                    help="use the emulator that is already running; do not boot or stop it (CI)")
+    s.add_argument("--no-intents", action="store_true",
+                   help="only tap through the app; do not also open exported activities and deep links")
     s.add_argument("--min-screens", type=int, default=0,
                    help="exit with code 1 if fewer screens are found (used by CI)")
     s.add_argument("--apk", required=True)
@@ -66,7 +68,8 @@ def main(argv=None) -> int:
 
     graph = run_exploration(avd=a.avd, apk=a.apk, package=a.package, user=a.user,
                             password=a.password, scope_path=a.scope, headless=a.headless,
-                            vision=a.vision, out=a.out, verbose=a.verbose, attach=a.attach)
+                            vision=a.vision, out=a.out, verbose=a.verbose, attach=a.attach,
+                            open_by_intent=not a.no_intents)
     n = len(graph["screens"])
     print(f"screens: {n}, edges: {len(graph['edges'])} -> {a.out}")
     if n < a.min_screens:

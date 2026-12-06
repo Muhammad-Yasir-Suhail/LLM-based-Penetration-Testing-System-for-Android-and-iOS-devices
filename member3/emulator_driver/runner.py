@@ -3,12 +3,23 @@ from __future__ import annotations
 
 import json
 import time
+import zipfile
 from typing import Callable, Optional
 
+from .axml import entry_points
 from .emulator import Emulator
 from .scope import ScopeFilter
 from .ui import ExplorationStopped, UiDriver
 from .vision import make_locator
+
+
+def _entry_points(apk: str, package: str):
+    """Exported activities and deep links read from the APK's manifest (none if it can't be read)."""
+    try:
+        with zipfile.ZipFile(apk) as z:
+            return entry_points(z.read("AndroidManifest.xml"), package)
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return []
 
 
 def run_exploration(*, avd: str, apk: str, package: str, user: str = None,
@@ -17,7 +28,7 @@ def run_exploration(*, avd: str, apk: str, package: str, user: str = None,
                     out: str = None, verbose: bool = False,
                     on_event: Optional[Callable[[dict], None]] = None,
                     should_stop: Optional[Callable[[], bool]] = None,
-                    attach: bool = False,
+                    attach: bool = False, open_by_intent: bool = True,
                     emulator_factory=Emulator, settle_after_launch: float = 8) -> dict:
     """Boot the AVD, install + clean-start the app, log in, explore, stop the AVD.
     Returns the screen graph. `on_event` receives progress dicts as they happen.
@@ -51,7 +62,7 @@ def run_exploration(*, avd: str, apk: str, package: str, user: str = None,
             ui.fill_login(user, password)
         emit(type="status", state="exploring", msg="Exploring screens")
         try:
-            graph = ui.explore()
+            graph = ui.explore(entry_points=_entry_points(apk, package) if open_by_intent else None)
         except ExplorationStopped:
             emit(type="status", state="stopped", msg="Stopped by user")
             return {"screens": {}, "edges": [], "stopped": True}

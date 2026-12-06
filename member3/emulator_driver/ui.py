@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shlex
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
@@ -365,7 +366,7 @@ class UiDriver:
         return not pkg or self.app_package(root) == pkg
 
     def explore(self, *, max_screens: int = 30, max_taps_per_screen: int = 12,
-                max_depth: int = 6) -> dict:
+                max_depth: int = 6, entry_points=None) -> dict:
         """Depth-limited exploration: tap each target, record the new screen,
         go back. Returns a screen graph:
             {"screens": {fp: {...}}, "edges": [(from_fp, label, to_fp), ...]}
@@ -374,6 +375,7 @@ class UiDriver:
         """
         screens: dict[str, dict] = {}
         edges: list[tuple[str, str, str]] = []
+        self._max_screens = max_screens
 
         def current() -> tuple[str, UiNode]:
             root = self.snapshot()
@@ -456,5 +458,63 @@ class UiDriver:
 
         self.bring_app_to_front()
         visit(0)
+        report: list[dict] = []
+        if entry_points and screens:
+            self._open_by_intent(entry_points, screens, edges, visit, current, report)
         edges = [e for e in edges if e[2] in screens]   # drop edges into out-of-scope screens
-        return {"screens": screens, "edges": edges}
+        graph = {"screens": screens, "edges": edges}
+        if entry_points:
+            graph["entry_points"] = report
+        return graph
+
+    # ---- screens that taps cannot reach ----
+    def _open_by_intent(self, entry_points, screens, edges, visit, current, report) -> None:
+        """Open every screen the app lets other apps start (exported activities, deep links) straight
+        from the shell, then explore from there like any other screen. These are the screens a
+        tap-only walk misses. A screen found this way is recorded as an edge from the main screen
+        labelled "intent: ..." / "deeplink: ...", so the graph says how it was reached.
+
+        Many exported activities have no screen at all (they act on the intent's extras and finish).
+        They are still a way into the app from outside, so every one is written to `report` with
+        what happened: new_screen / known_screen / no_screen / outside_app / failed."""
+        pkg = self.scope.app_package if self.scope else None
+        if not pkg:
+            return
+        source = next(iter(screens))                     # the first screen found = the app's main screen
+
+        def note(label, args, result, **extra):
+            report.append({"entry": label, "args": args, "result": result, **extra})
+            self._log(f"  -> {result}")
+            self._emit(type="entry", label=label, result=result)
+
+        for label, args in entry_points:
+            if self.should_stop and self.should_stop():
+                raise ExplorationStopped()
+            if len(screens) >= self._max_screens:
+                break
+            self._log(f"opening by {label}")
+            self.adb.force_stop(pkg)                     # clean start so one screen's state cannot leak
+            res = self.adb.run("shell", "am", "start", *[shlex.quote(a) for a in args], check=False)
+            out = res.text
+            if res.returncode != 0 or any(b in out for b in ("Error:", "Exception", "Permission Denial")):
+                note(label, args, "failed", detail=out.strip()[:160])
+                continue
+            self._sleep(max(self.settle * 2, 1.5))
+            self.dismiss_permission_dialogs(2)
+            fp, root = current()
+            inside = not self.scope or self.scope.package_in_scope(self.app_package(root))
+            if not inside:
+                # finished at once (home screen came back) or opened another app
+                note(label, args, "no_screen" if "launcher" in self.app_package(root) else "outside_app")
+                continue
+            new_screen = fp not in screens
+            visit(1)
+            if fp not in screens:
+                note(label, args, "outside_app")
+                continue
+            if new_screen:
+                screens[fp]["entry"] = label
+            if fp != source:                             # an edge from the main screen to itself says nothing
+                edges.append((source, label, fp))
+                self._emit(type="edge", **{"from": source}, label=label, to=fp)
+            note(label, args, "new_screen" if new_screen else "known_screen", screen=fp)
