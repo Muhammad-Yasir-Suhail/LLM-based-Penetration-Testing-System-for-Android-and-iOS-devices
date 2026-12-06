@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "app": {
+    "package_name": "owasp.sat.agoat",
+    "apk_sha256": "f0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d",
+    "version_name": "1.4",
+    "version_code": "5",
+    "min_sdk": 21,
+    "target_sdk": 30
+  },
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.READ_CONTACTS",
+    "android.permission.CAMERA",
+    "android.permission.WRITE_EXTERNAL_STORAGE"
+  ],
+  "exported_components": [
+    {
+      "type": "activity",
+      "name": "owasp.sat.agoat.DeepLinkActivity",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [{ "actions": ["android.intent.action.VIEW"], "categories": ["android.intent.category.BROWSABLE"], "schemes": ["agoat"] }],
+      "deeplink_schemes": ["agoat"]
+    },
+    {
+      "type": "activity",
+      "name": "owasp.sat.agoat.AccessControlActivity",
+      "exported": true,
+      "permission": null,
+      "intent_filters": [],
+      "deeplink_schemes": []
+    }
+  ],
+  "deeplink_schemes": ["agoat"],
+  "content_providers": [],
+  "findings": {
+    "ssl_trustmanagers": [
+      {
+        "class": "owasp.sat.agoat.NetworkConnectionClass",
+        "method": "checkServerTrusted",
+        "insecure": true,
+        "evidence": "SSL pinning present but a permissive TrustManager fallback accepts self-signed certificates in debug builds."
+      }
+    ],
+    "hardcoded_secrets": [
+      {
+        "class": "owasp.sat.agoat.HardCodeActivity",
+        "name": "apiKey",
+        "secret_type": "api_key",
+        "value_preview": "AIzaSyB-AndroGoatDemoKey_9f2b"
+      },
+      {
+        "class": "owasp.sat.agoat.HardCodeNativeActivity",
+        "name": "secretNative",
+        "secret_type": "token",
+        "value_preview": "agoat-native-secret"
+      }
+    ],
+    "javascript_interfaces": [
+      {
+        "class": "owasp.sat.agoat.WebViewActivity",
+        "webview": "webView",
+        "interface_name": "AndroidBridge",
+        "javascript_enabled": true
+      }
+    ],
+    "sensitive_storage": [
+      {
+        "class": "owasp.sat.agoat.InsecureDataStorage1Activity",
+        "method": "saveData",
+        "store": "SharedPreferences",
+        "encrypted": false,
+        "evidence": "Credentials stored in SharedPreferences in cleartext."
+      },
+      {
+        "class": "owasp.sat.agoat.InsecureDataStorage2Activity",
+        "method": "insertUser",
+        "store": "SQLite",
+        "encrypted": false,
+        "evidence": "User records written to an unencrypted SQLite database."
+      }
+    ],
+    "crypto_misuse": [
+      {
+        "class": "owasp.sat.agoat.CryptoActivity",
+        "algorithm": "DES",
+        "mode": "ECB",
+        "evidence": "DES/ECB used for local encryption with a static IV."
+      }
+    ],
+    "cleartext_endpoints": [],
+    "webviews": [
+      {
+        "class": "owasp.sat.agoat.WebViewActivity",
+        "javascript_enabled": true,
+        "file_access": true,
+        "loads_url": "https://owasp.org/agoat/profile"
+      }
+    ],
+    "root_detection": [
+      {
+        "class": "owasp.sat.agoat.RootDetectionActivity",
+        "method": "isRooted",
+        "evidence": "Checks for su binary paths and test-keys build tags; bypassable with Frida."
+      }
+    ]
+  },
+  "class_hierarchy": [
+    { "class": "owasp.sat.agoat.WebViewActivity", "extends": "androidx.appcompat.app.AppCompatActivity", "implements": [] },
+    { "class": "owasp.sat.agoat.NetworkConnectionClass", "extends": null, "implements": ["javax.net.ssl.X509TrustManager"] },
+    { "class": "owasp.sat.agoat.CryptoActivity", "extends": "androidx.appcompat.app.AppCompatActivity", "implements": [] }
+  ]
+}

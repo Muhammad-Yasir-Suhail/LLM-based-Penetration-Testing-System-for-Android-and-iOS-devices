@@ -1,0 +1,21 @@
+{
+  "app": "com.android.insecurebankv2",
+  "benchmark": "InsecureBankv2",
+  "notes": "Expert answer key of statically-observable findings. 'PostLogin:File' logging leak is included although a pure-AST parser typically misses it (expected false negative). The parser's 'superAdminPin' constant is treated as a UI value, not a secret (expected false positive), so the benchmark exercises both precision and recall.",
+  "findings": [
+    { "category": "ssl_trustmanagers", "signature": "com.android.insecurebankv2.DoLogin" },
+    { "category": "hardcoded_secrets", "signature": "com.android.insecurebankv2.CryptoClass.key" },
+    { "category": "crypto_misuse", "signature": "com.android.insecurebankv2.CryptoClass:AES/ECB" },
+    { "category": "sensitive_storage", "signature": "com.android.insecurebankv2.LoginActivity:SharedPreferences" },
+    { "category": "sensitive_storage", "signature": "com.android.insecurebankv2.DoTransfer:ExternalStorage" },
+    { "category": "sensitive_storage", "signature": "com.android.insecurebankv2.PostLogin:File" },
+    { "category": "cleartext_endpoints", "signature": "com.android.insecurebankv2.PostLogin" },
+    { "category": "root_detection", "signature": "com.android.insecurebankv2.PostLogin" },
+    { "category": "content_provider", "signature": "com.android.insecurebankv2.TrackUserContentProvider" },
+    { "category": "exported_components", "signature": "com.android.insecurebankv2.PostLogin" },
+    { "category": "exported_components", "signature": "com.android.insecurebankv2.DoTransfer" },
+    { "category": "exported_components", "signature": "com.android.insecurebankv2.ViewStatement" },
+    { "category": "exported_components", "signature": "com.android.insecurebankv2.ChangePassword" },
+    { "category": "exported_components", "signature": "com.android.insecurebankv2.MyBroadCastReceiver" }
+  ]
+}
