@@ -5,7 +5,7 @@ foreach ($command in 'node','npm.cmd','python','ollama','adb','emulator') {
     Write-Host "${command}: $available"
 }
 $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-foreach ($port in 3000,8765,11434) {
+foreach ($port in 3000,8765,8766,11434) {
     Write-Host "Port $port occupied: $($listeners.Port -contains $port)"
 }
 if (Test-Path .venv/Scripts/python.exe) {

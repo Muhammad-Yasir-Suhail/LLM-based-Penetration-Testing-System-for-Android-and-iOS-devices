@@ -161,7 +161,11 @@ function GraphSvg({ graph, lay, sel, onSelect, label }: {
 // ---------------------------------------------------------------------------
 // Live run: talks to `python live_server.py` on THIS computer (localhost only).
 // ---------------------------------------------------------------------------
-const LIVE_URL = 'http://localhost:8765';
+const configuredPort = Number(process.env.NEXT_PUBLIC_DYNAMIC_RECON_PORT || '8766');
+const livePort = Number.isInteger(configuredPort) && configuredPort >= 1 && configuredPort <= 65535
+  ? configuredPort
+  : 8766;
+const LIVE_URL = `http://127.0.0.1:${livePort}`;
 
 type LiveEvent =
   | { type: 'status'; state: string; msg?: string }
@@ -208,13 +212,17 @@ function LivePanel() {
     let alive = true;
     const ping = async () => {
       try {
-        const r = await fetch(`${LIVE_URL}/health`);
+        const r = await fetch(`${LIVE_URL}/health`, { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+        if (!r.ok) throw new Error('Live server unavailable');
         const j = await r.json();
+        if (j?.ok !== true || typeof j.avd !== 'string' || typeof j.running !== 'boolean') {
+          throw new Error('Not a Dynamic Recon server');
+        }
         if (!alive) return;
         setOnline(true);
         setInfo({ avd: j.avd, package: j.package });
         await loadApps();
-        if (j.running && !es.current) attach();   // page reloaded during a run
+        if (alive && j.running && !es.current) attach();   // page reloaded during a run
       } catch {
         if (alive) setOnline(false);
       }
@@ -229,7 +237,8 @@ function LivePanel() {
 
   async function loadApps(pick?: string) {
     try {
-      const r = await fetch(`${LIVE_URL}/apps`);
+      const r = await fetch(`${LIVE_URL}/apps`, { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+      if (!r.ok) return;
       const list: LiveApp[] = (await r.json()).apps ?? [];
       setApps(list);
       setAppId((cur) => {
@@ -353,7 +362,7 @@ function LivePanel() {
           <Radio className={`w-4 h-4 ${running ? 'text-rose-400 animate-pulse' : 'text-slate-400'}`} />
           <h2 className="text-sm font-medium text-white">Live run on this computer</h2>
           <span className="px-2 py-0.5 rounded-full text-[11px] bg-slate-800 border border-slate-700 text-slate-300">
-            {online === null ? 'checking…' : online ? `server ready · ${info.avd}` : 'server offline'}
+            {online === null ? 'checking…' : online ? `server connected · ${info.avd}` : 'server offline'}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -463,8 +472,8 @@ function LivePanel() {
       {online === false && (
         <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-[12px] text-slate-300 space-y-1.5">
           <p>Live mode needs the small local server (it drives your emulator). Start it in a terminal, then this page connects by itself. You add the apps to test from this page:</p>
-          <pre className="font-mono text-[11px] text-slate-200 overflow-x-auto">python live_server.py --avd Medium_Phone_API_37.0</pre>
-          <p className="text-slate-500">Works on the deployed site too, as long as the server runs on the same computer as this browser. For a deployed site, start it with <span className="font-mono">--allow-origin https://your-site.vercel.app</span>. Without the server, the saved runs below are shown.</p>
+          <pre className="font-mono text-[11px] text-slate-200 overflow-x-auto">{`python member3/live_server.py --avd YOUR_AVD_NAME --port ${livePort} --apps-dir .vulnscope/member3/apps --out .vulnscope/member3/screen_graph_live.json`}</pre>
+          <p className="text-slate-500">This panel connects to {LIVE_URL} on the browser’s computer. The saved runs below remain available when the server is offline.</p>
         </div>
       )}
 
@@ -678,7 +687,7 @@ export default function DynamicReconPage() {
       <div className="rounded-2xl bg-slate-900/60 border border-slate-800 p-4">
         <div className="flex items-center gap-2 mb-1">
           <Cpu className="w-4 h-4 text-slate-300" />
-          <h2 className="text-sm font-medium text-white">Target scope filter — live proxy test</h2>
+          <h2 className="text-sm font-medium text-white">Target scope filter — recorded proxy results</h2>
         </div>
         <p className="text-[11px] text-slate-400 mb-4 max-w-3xl">
           A mitmproxy add-on judges every host from its CONNECT request, so out-of-scope third parties (analytics,

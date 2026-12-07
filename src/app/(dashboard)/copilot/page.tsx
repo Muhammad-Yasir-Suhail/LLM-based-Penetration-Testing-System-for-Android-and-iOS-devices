@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { title } from '@/components/static-analysis/model';
+import type { Knowledge } from '@/lib/security/copilotKnowledge';
 
 interface Review {
   packageName: string;
@@ -11,8 +12,10 @@ interface Review {
   source: 'model' | 'static' | 'none';
   model?: string;
   elapsedMs?: number;
+  knowledgeAvailable?: boolean;
   items: { id: string; type: string; description: string; confidence: string; category: string;
-    remediation: string; standards: string[]; locations: { id: string; source: string; line: number | null }[] }[];
+    remediation: string; standards: string[]; knowledge?: Knowledge | null;
+    locations: { id: string; source: string; line: number | null }[] }[];
 }
 
 export default function SecurityCopilotPage() {
@@ -79,6 +82,14 @@ export default function SecurityCopilotPage() {
         <h3 className="font-medium">{title(item.type)} Â· {title(item.confidence)} confidence</h3>
         <p className="text-slate-300">{item.description}</p>
         <p><strong>Developer review</strong> {item.remediation}</p>
+        {item.knowledge ? <aside className="space-y-1 rounded border border-slate-700 p-3">
+          <h4 className="font-medium">Retrieved guidance: {item.knowledge.title}</h4>
+          <p>{item.knowledge.summary}</p>
+          <p>{item.knowledge.remediation}</p>
+          <a className="underline" href={`https://mas.owasp.org/MASVS/controls/${item.knowledge.control}/`}
+            target="_blank" rel="noreferrer">OWASP {item.knowledge.control}</a>
+          <p className="text-xs text-slate-400">Reference guidance for review; it does not confirm a vulnerability.</p>
+        </aside> : <p className="text-xs text-slate-400">{review.knowledgeAvailable === false ? 'Local reference retrieval unavailable.' : 'No curated reference for this indicator.'}</p>}
         <p className="text-slate-400">{item.standards.join(' Â· ')}</p>
         {item.locations.map(location => <p key={location.id} className="break-all font-mono text-xs text-slate-400">{location.source}{location.line === null ? '' : `:${location.line}`} Â· {location.id}</p>)}
       </article>)}

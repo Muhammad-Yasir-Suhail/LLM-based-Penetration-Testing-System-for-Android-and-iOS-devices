@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { AppSchema } from '@/components/static-analysis/model';
 import { modelHealth, reviewWithOllama } from '@/lib/security/copilotModel';
+import { knowledgeKey, retrieveKnowledge } from '@/lib/security/copilotKnowledge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,7 +50,14 @@ export async function POST(request: NextRequest) {
     if (info.size > 100 * 1024 * 1024) return NextResponse.json({ error: 'Report exceeds the review size limit.' }, { status: 413 });
     const { shortlist, locations, ...source } = await loadReview(file);
     if (!shortlist.length) return NextResponse.json({ ...source, source: 'none', items: [] });
-    const candidates = shortlist.map(({ id, type, confidence, category }) => ({ id, type, confidence, category }));
+    const keys = shortlist.map(item => knowledgeKey(item.type, item.description));
+    const retrieval = await retrieveKnowledge(keys.filter((key): key is string => !!key))
+      .then(knowledge => ({ knowledge, available: true }))
+      .catch(() => ({ knowledge: {} as Awaited<ReturnType<typeof retrieveKnowledge>>, available: false }));
+    const candidates = shortlist.map(({ id, type, confidence, category }, index) => {
+      const reference = retrieval.knowledge[keys[index] ?? ''];
+      return { id, type, confidence, category, ...(reference && { reference: reference.control }) };
+    });
     let review;
     try {
       review = await reviewWithOllama(candidates);
@@ -59,8 +67,10 @@ export async function POST(request: NextRequest) {
     const selected = review ? review.ids.map(id => shortlist.find(item => item.id === id)!) : shortlist.slice(0, 4);
     return NextResponse.json({
       ...source, source: review ? 'model' : 'static', model: review?.model, elapsedMs: review?.elapsedMs,
+      knowledgeAvailable: retrieval.available,
       items: selected.map(({ id, type, description, confidence, category, evidence_refs, remediation, standards }) => ({
         id, type, description, confidence, category, remediation, standards,
+        knowledge: retrieval.knowledge[knowledgeKey(type, description) ?? ''] ?? null,
         locations: evidence_refs.map(ref => locations.get(ref)).filter(Boolean),
       })),
     });
