@@ -40,3 +40,11 @@ __pycache__/
 
 # Large generated benchmark report
 /docs/member01/examples/app_schema.json
+
+# Local model weights and generated reports
+/models/
+*.gguf
+*.safetensors
+*.ggml
+*.lora
+app_schema.json

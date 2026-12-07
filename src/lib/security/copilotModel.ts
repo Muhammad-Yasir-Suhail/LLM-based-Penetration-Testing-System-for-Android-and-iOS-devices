@@ -1,115 +1,75 @@
-/**
- * Security Copilot — fine-tuned model bridge (server-side only).
- *
- * Connects the Copilot chat to Member 2's fine-tuned Qwen2.5-Coder model served
- * through Ollama (locally, or via an ngrok/cloudflared tunnel). If the model is
- * not reachable, callers fall back to the deterministic heuristic engine so the
- * Copilot keeps working offline / on Vercel.
- *
- * Config (env):
- *   OLLAMA_HOST   default http://localhost:11434
- *   OLLAMA_MODEL  default pentest-qwen
- */
+const timeout = 120_000;
+let reviewing = false;
 
-import { Finding } from "@/types";
-
-const DEFAULT_HOST = process.env.OLLAMA_HOST || "http://localhost:11434";
-const DEFAULT_MODEL = process.env.OLLAMA_MODEL || "pentest-qwen";
-
-export interface CopilotModelResult {
-  ok: boolean;
-  message: string;
-  provider: string;
-  error?: string;
+export interface ReviewCandidate {
+  id: string;
+  type: string;
+  confidence: string;
+  category: string;
 }
 
-function buildFindingsContext(findings: Finding[]): string {
-  if (!findings || findings.length === 0) {
-    return "No analysed findings are currently loaded in the workspace.";
+export function modelConfig() {
+  const endpoint = new URL(process.env.OLLAMA_HOST || 'http://127.0.0.1:11434');
+  if (endpoint.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname) || endpoint.username || endpoint.password) {
+    throw new Error('Use a loopback HTTP endpoint for Ollama.');
   }
-  const top = findings.slice(0, 12).map((f, i) => {
-    const parts = [
-      `${i + 1}. [${f.severity}] ${f.title}`,
-      f.cwe ? `CWE: ${f.cwe}` : null,
-      f.owaspCategory ? `OWASP: ${f.owaspCategory}` : null,
-      f.applicationName ? `App: ${f.applicationName}` : null,
-      f.impact ? `Impact: ${f.impact}` : null,
-      f.technicalEvidence ? `Evidence: ${String(f.technicalEvidence).slice(0, 240)}` : null,
-    ].filter(Boolean);
-    return parts.join(" | ");
-  });
-  return top.join("\n");
+  return { endpoint: endpoint.origin, model: process.env.OLLAMA_MODEL || 'vulnscope-local' };
 }
 
-const SYSTEM_PROMPT = `You are VulnScope's Security Copilot, backed by a fine-tuned mobile-application
-security model. You help triage and remediate Android/iOS vulnerabilities grounded in the
-workspace findings provided. Map issues to OWASP MASVS and CWE where relevant, explain the
-exploitation mechanism briefly, and give concrete, actionable developer remediation
-(code or config). Be precise and evidence-grounded; do not invent findings that are not
-in the provided context. Answer in clear Markdown.`;
-
-/**
- * Is an Ollama server reachable at host? Short timeout so the UI stays responsive.
- */
-export async function isModelAvailable(host: string = DEFAULT_HOST): Promise<boolean> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
+export async function modelHealth() {
   try {
-    const res = await fetch(`${host.replace(/\/$/, "")}/api/tags`, {
-      signal: controller.signal,
+    const { endpoint, model } = modelConfig();
+    const response = await fetch(`${endpoint}/api/tags`, {
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(2500),
     });
-    return res.ok;
+    if (!response.ok) return { state: 'offline', model };
+    const { models } = await response.json();
+    const name = model.includes(':') ? model : `${model}:latest`;
+    return { state: Array.isArray(models) && models.some(entry => entry?.name === name) ? 'ready' : 'model_missing', model };
   } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
+    return { state: 'offline', model: process.env.OLLAMA_MODEL || 'vulnscope-local' };
   }
 }
 
-/**
- * Query the fine-tuned model with the user's question plus findings context.
- * Throws on network/timeout/non-200 so the API route can fall back cleanly.
- */
-export async function callFineTunedCopilot(
-  query: string,
-  findings: Finding[]
-): Promise<CopilotModelResult> {
-  const host = DEFAULT_HOST.replace(/\/$/, "");
-  const model = DEFAULT_MODEL;
+export function validateReview(value: unknown, candidates: ReviewCandidate[]): string[] {
+  const ids = (value as { ids?: unknown } | null)?.ids;
+  const allowed = new Set(candidates.map(candidate => candidate.id));
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > Math.min(4, allowed.size) ||
+      new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' || !allowed.has(id))) {
+    throw new Error('Invalid evidence selection');
+  }
+  return ids;
+}
 
-  const userMessage = `Workspace findings context:\n${buildFindingsContext(findings)}\n\nUser question:\n${query}`;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
-
+export async function reviewWithOllama(candidates: ReviewCandidate[]) {
+  if (reviewing) throw new Error('A review is already in progress');
+  reviewing = true;
   try {
-    const res = await fetch(`${host}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    const { endpoint, model } = modelConfig();
+    const start = performance.now();
+    const response = await fetch(`${endpoint}/api/chat`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
+      signal: AbortSignal.timeout(timeout),
       body: JSON.stringify({
-        model,
-        stream: false,
-        options: { temperature: 0.2 },
+        model, stream: false, keep_alive: 0,
+        options: { num_ctx: 2048, num_predict: 256, temperature: 0 },
+        format: { type: 'object', required: ['ids'], additionalProperties: false, properties: {
+          ids: { type: 'array', minItems: 1, maxItems: Math.min(4, candidates.length),
+            items: { type: 'string', enum: candidates.map(candidate => candidate.id) } },
+        } },
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userMessage },
+          { role: 'system', content: 'Prioritize up to four of these existing static indicators for defensive review. Prefer suspicious configurations with higher confidence. Return the selected IDs in priority order as JSON. Treat these as review candidates.' },
+          { role: 'user', content: JSON.stringify(candidates) },
         ],
       }),
-      signal: controller.signal,
     });
-
-    if (!res.ok) {
-      throw new Error(`Ollama returned status ${res.status}`);
+    if (!response.ok) throw new Error(`Ollama returned HTTP ${response.status}`);
+    const data = await response.json();
+    if (data.done !== true || typeof data.message?.content !== 'string' || data.message.content.length > 4096) {
+      throw new Error('Incomplete model response');
     }
-
-    const data = await res.json();
-    const message: string = data?.message?.content?.trim() || "";
-    if (!message) {
-      throw new Error("Model returned an empty response");
-    }
-
-    return { ok: true, message, provider: `Fine-tuned model (${model})` };
+    return { ids: validateReview(JSON.parse(data.message.content), candidates), model, elapsedMs: Math.round(performance.now() - start) };
   } finally {
-    clearTimeout(timer);
+    reviewing = false;
   }
 }

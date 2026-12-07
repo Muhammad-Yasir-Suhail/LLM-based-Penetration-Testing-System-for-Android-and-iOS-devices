@@ -1,45 +1,72 @@
-import { NextRequest, NextResponse } from "next/server";
-import { Finding } from "@/types";
-import { callFineTunedCopilot } from "@/lib/security/copilotModel";
+import { NextRequest, NextResponse } from 'next/server';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import type { AppSchema } from '@/components/static-analysis/model';
+import { modelHealth, reviewWithOllama } from '@/lib/security/copilotModel';
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-/**
- * POST /api/copilot
- * Body: { query: string, findings?: Finding[] }
- *
- * Tries the fine-tuned model (Ollama). On any failure returns
- * { source: "unavailable" } so the client falls back to the deterministic
- * heuristic engine — the Copilot always answers either way.
- */
-export async function POST(req: NextRequest) {
-  let query = "";
-  let findings: Finding[] = [];
+let active = false;
+
+function readShortlist(report: AppSchema) {
+  const confidence = ['high', 'medium', 'low'];
+  const shortlist = report.security_indicators.filter(item => item.evidence_refs.length > 0).sort((left, right) =>
+    Number(right.category === 'suspicious_configuration') - Number(left.category === 'suspicious_configuration') ||
+    confidence.indexOf(left.confidence) - confidence.indexOf(right.confidence)).slice(0, 8);
+  const refs = new Set(shortlist.flatMap(item => item.evidence_refs));
+  const locations = new Map(report.evidence.filter(item => refs.has(item.id)).map(({ id, source, line }) => [id, { id, source, line }]));
+  return { shortlist, locations, packageName: report.application.package_name, analysisStatus: report.analysis_status, total: report.security_indicators.length };
+}
+
+async function loadReview(file: string) {
+  const report: AppSchema = JSON.parse(await readFile(file, 'utf8'));
+  if (report.schema_version !== '1.1.0' || !['completed', 'partial'].includes(report.analysis_status)) {
+    throw new Error('This report cannot be reviewed.');
+  }
+  return readShortlist(report);
+}
+
+export async function GET() {
+  return NextResponse.json(process.env.VERCEL ? { state: 'offline' } : await modelHealth());
+}
+
+export async function POST(request: NextRequest) {
+  if (process.env.VERCEL) return NextResponse.json({ error: 'Run the local dashboard to review an APK.' }, { status: 503 });
+  const origin = request.headers.get('origin');
+  if (origin && origin !== `${request.nextUrl.protocol}//${request.headers.get('host')}`) {
+    return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
+  }
+  const job = request.nextUrl.searchParams.get('id') || '';
+  if (!/^[a-f0-9]{32}$/.test(job)) return NextResponse.json({ error: 'Select a static analysis job.' }, { status: 400 });
+  if (active) return NextResponse.json({ error: 'A review is already in progress.' }, { status: 409 });
+  active = true;
   try {
-    const body = await req.json();
-    query = typeof body?.query === "string" ? body.query : "";
-    findings = Array.isArray(body?.findings) ? body.findings : [];
+    const root = process.env.VULNSCOPE_JOBS || path.join(process.cwd(), '.vulnscope/jobs');
+    const file = path.join(root, job, 'app_schema.json');
+    const info = await stat(file).catch(() => null);
+    if (!info?.isFile()) return NextResponse.json({ error: 'Analysis report unavailable.' }, { status: 404 });
+    if (info.size > 100 * 1024 * 1024) return NextResponse.json({ error: 'Report exceeds the review size limit.' }, { status: 413 });
+    const { shortlist, locations, ...source } = await loadReview(file);
+    if (!shortlist.length) return NextResponse.json({ ...source, source: 'none', items: [] });
+    const candidates = shortlist.map(({ id, type, confidence, category }) => ({ id, type, confidence, category }));
+    let review;
+    try {
+      review = await reviewWithOllama(candidates);
+    } catch {
+      // Static review remains available when the local model is unavailable.
+    }
+    const selected = review ? review.ids.map(id => shortlist.find(item => item.id === id)!) : shortlist.slice(0, 4);
+    return NextResponse.json({
+      ...source, source: review ? 'model' : 'static', model: review?.model, elapsedMs: review?.elapsedMs,
+      items: selected.map(({ id, type, description, confidence, category, evidence_refs, remediation, standards }) => ({
+        id, type, description, confidence, category, remediation, standards,
+        locations: evidence_refs.map(ref => locations.get(ref)).filter(Boolean),
+      })),
+    });
   } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
-  }
-
-  if (!query.trim()) {
-    return NextResponse.json({ error: "Empty query" }, { status: 400 });
-  }
-
-  try {
-    const result = await callFineTunedCopilot(query, findings);
-    return NextResponse.json({
-      source: "model",
-      provider: result.provider,
-      message: result.message,
-    });
-  } catch (err) {
-    // Model not served / unreachable / timeout — let the client fall back.
-    return NextResponse.json({
-      source: "unavailable",
-      reason: err instanceof Error ? err.message : "model unreachable",
-    });
+    return NextResponse.json({ error: 'Could not read the static analysis report.' }, { status: 422 });
+  } finally {
+    active = false;
   }
 }

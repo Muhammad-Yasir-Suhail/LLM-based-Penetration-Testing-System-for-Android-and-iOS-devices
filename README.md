@@ -302,3 +302,6 @@ VulnScope is designed strictly for authorized security auditing, defensive resea
 
 Developed as a university Final Year Project (FYP) for BS Software Engineering at **FAST National University of Computer and Emerging Sciences**.  
 Distributed under the MIT License.
+## Local FYP-1 walkthrough
+
+See [Demo guide](DEMO_GUIDE.md) for the current Windows startup flow and [Model setup](MODEL_SETUP.md) for a local GGUF import. The [integration report](INTEGRATION_REPORT.md) records the branch baseline and implemented connections.

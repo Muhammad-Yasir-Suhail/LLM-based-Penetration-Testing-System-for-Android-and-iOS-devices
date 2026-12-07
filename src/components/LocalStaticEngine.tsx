@@ -187,7 +187,7 @@ export default function LocalStaticEngine() {
     {id:'overview',label:'Overview',content:<Overview report={report} presentation={presentation}/>},
     {id:'manifest',label:'Android Manifest',content:<ManifestView report={report}/>},
     {id:'ast',label:'AST Explorer',content:<AstExplorer report={report}/>},
-    {id:'indicators',label:'Security Indicators',count:report.security_indicators.length,content:<SecurityView report={report}/>},
+    {id:'indicators',label:'Security Indicators',count:report.security_indicators.length,content:<><a className="btn-app btn-app-secondary" href={'/copilot?analysis='+job}>Review with Copilot</a><SecurityView report={report}/></>},
     {id:'diagnostics',label:'Diagnostics',count:report.warnings.length,content:<Diagnostics report={report} presentation={presentation}/>},
     {id:'schema',label:'JSON Schema',content:<SchemaView report={report} job={job} presentation={presentation} reachable={serviceReachable}/>}
    ]}/>

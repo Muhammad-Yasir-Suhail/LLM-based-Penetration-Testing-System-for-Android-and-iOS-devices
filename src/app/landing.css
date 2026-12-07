@@ -48,9 +48,9 @@
   --sky: #111113;
   --frame-line: rgb(250 250 250 / 0.08);
 
-  --font-display: var(--ff-instrument), "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--ff-figtree), "Figtree", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+  --font-display: var(--ff-instrument, "Segoe UI"), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--ff-figtree, "Segoe UI"), ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-mono, Consolas), ui-monospace, monospace;
 
   --radius-card: 20px; --radius-part: 6px; --radius-pill: 999px;
   --tracking-display: -0.035em;
