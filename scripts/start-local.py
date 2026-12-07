@@ -85,6 +85,14 @@ def stop_owned(owned):
             pass
 
 
+def default_app_args():
+    apk = ROOT / "member3/apks/AndroGoat.apk"
+    if apk.is_file():
+        return ["--apk", str(apk), "--package", "owasp.sat.agoat"]
+    print("Default AndroGoat APK missing. You can select an APK in Dynamic Recon.", flush=True)
+    return []
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--avd", help="Optional existing AVD on Member 03's configured laptop")
@@ -122,7 +130,8 @@ def main():
         elif args.avd:
             start(owned, "Dynamic Recon", args.recon_port,
                   [sys.executable, "member3/live_server.py", "--avd", args.avd, "--port", str(args.recon_port),
-                   "--apps-dir", str(PRIVATE / "member3/apps"), "--out", str(PRIVATE / "member3/screen_graph_live.json")],
+                   "--apps-dir", str(PRIVATE / "member3/apps"), "--out", str(PRIVATE / "member3/screen_graph_live.json"),
+                   *default_app_args()],
                   lambda: (health := get_json(args.recon_port, "/health")).get("ok") is True
                   and health.get("avd") == args.avd, recon_env)
         start(owned, "Dashboard", 3000, [node, "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1"],
