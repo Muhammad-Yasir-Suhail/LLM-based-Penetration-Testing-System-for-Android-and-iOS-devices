@@ -17,7 +17,15 @@ if ($Service -eq 'all') {
 }
 $port = @{ dashboard = 3000; static = 8765; ollama = 11434 }[$Service]
 $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
-if ($listeners.Port -contains $port) { throw "Port $port is in use. Check the running service." }
+if ($listeners.Port -contains $port) {
+    $owners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object {
+            $process = Get-Process -Id $_ -ErrorAction SilentlyContinue
+            "PID $_ ($($process.ProcessName))"
+        })
+    $detail = if ($owners.Count) { $owners -join ', ' } else { 'owner unavailable' }
+    throw "Port $port is in use: $detail. Check the running service."
+}
 
 switch ($Service) {
     'static' { & ./scripts/start-static-engine.ps1 }
