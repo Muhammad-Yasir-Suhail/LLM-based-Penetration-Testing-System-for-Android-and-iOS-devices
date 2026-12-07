@@ -7,11 +7,12 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 if ($Service -eq 'all') {
-    if (-not (Test-Path .venv/Scripts/python.exe)) { throw 'Run ./scripts/setup.ps1 first.' }
+    . "$PSScriptRoot/project-python.ps1"
+    Assert-ProjectPython
     $launchArgs = @()
     if ($Avd) { $launchArgs += @('--avd', $Avd, '--recon-port', "$ReconPort") }
     if ($Sdk) { $launchArgs += @('--sdk', $Sdk) }
-    & ./.venv/Scripts/python.exe scripts/start-local.py @launchArgs
+    & $ProjectPython scripts/start-local.py @launchArgs
     exit $LASTEXITCODE
 }
 $port = @{ dashboard = 3000; static = 8765; ollama = 11434 }[$Service]
