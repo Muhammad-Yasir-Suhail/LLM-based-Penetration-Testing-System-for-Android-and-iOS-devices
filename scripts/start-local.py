@@ -1,0 +1,136 @@
+"""Start the local dashboard services and clean up only their owned processes."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+import psutil
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PRIVATE = ROOT / ".vulnscope"
+
+
+def get_json(port, route, headers=None):
+    request = Request(f"http://127.0.0.1:{port}{route}", headers=headers or {})
+    with urlopen(request, timeout=2) as response:
+        return json.load(response)
+
+
+def static_ready():
+    token = (PRIVATE / "service-token").read_text(encoding="utf-8").strip()
+    return get_json(8765, "/health", {"Authorization": f"Bearer {token}"}).get("available") is True
+
+
+def port_busy(port):
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return True
+    return False
+
+
+def is_ready(check):
+    try:
+        return bool(check())
+    except (OSError, ValueError, AttributeError, URLError):
+        return False
+
+
+def start(owned, name, port, command, check, env=None):
+    if port_busy(port):
+        if not is_ready(check):
+            raise RuntimeError(f"Port {port} is occupied by an unverified service ({name}).")
+        print(f"{name}: reusing verified service on port {port}", flush=True)
+        return
+    process = subprocess.Popen(command, cwd=ROOT, env=env,
+                               creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+    owned.append(process)
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"{name} exited with code {process.returncode}.")
+        if is_ready(check):
+            print(f"{name}: ready on port {port}", flush=True)
+            return
+        time.sleep(0.4)
+    raise RuntimeError(f"{name} did not become ready on port {port}.")
+
+
+def stop_owned(owned):
+    for process in reversed(owned):
+        try:
+            parent = psutil.Process(process.pid)
+            if process.poll() is not None:
+                continue
+            children = parent.children(recursive=True)
+            parent.terminate()
+            for child in children:
+                try:
+                    child.terminate()
+                except psutil.NoSuchProcess:
+                    pass
+        except psutil.NoSuchProcess:
+            pass
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--avd", help="Optional existing AVD on Member 03's configured laptop")
+    parser.add_argument("--recon-port", type=int, default=8766)
+    args = parser.parse_args()
+    if args.avd and (not 1 <= args.recon_port <= 65535 or args.recon_port in {3000, 8765, 11434}):
+        parser.error("Use a distinct Dynamic Recon port.")
+    if not (ROOT / ".next/BUILD_ID").is_file():
+        raise RuntimeError("Run npm.cmd run build first.")
+    node = shutil.which("node")
+    ollama = shutil.which("ollama")
+    if not node or not ollama:
+        raise RuntimeError("Make sure Node.js and Ollama are installed and on PATH.")
+
+    owned = []
+    try:
+        start(owned, "Static engine", 8765, [sys.executable, "-m", "backend.static_engine.api"], static_ready)
+        ollama_env = {**os.environ, "OLLAMA_HOST": "127.0.0.1:11434",
+                      "OLLAMA_MODELS": str(PRIVATE / "ollama-models"), "OLLAMA_NO_CLOUD": "1",
+                      "OLLAMA_NUM_PARALLEL": "1", "OLLAMA_MAX_LOADED_MODELS": "1"}
+        start(owned, "Ollama", 11434, [ollama, "serve"],
+              lambda: isinstance(get_json(11434, "/api/tags").get("models"), list), ollama_env)
+        if args.avd:
+            start(owned, "Dynamic Recon", args.recon_port,
+                  [sys.executable, "member3/live_server.py", "--avd", args.avd, "--port", str(args.recon_port),
+                   "--apps-dir", str(PRIVATE / "member3/apps"), "--out", str(PRIVATE / "member3/screen_graph_live.json")],
+                  lambda: (health := get_json(args.recon_port, "/health")).get("ok") is True
+                  and health.get("avd") == args.avd)
+        start(owned, "Dashboard", 3000, [node, "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1"],
+              lambda: get_json(3000, "/api/copilot").get("state") in {"ready", "offline", "model_missing"})
+        if get_json(3000, "/api/copilot").get("state") != "ready":
+            print("Copilot is using static ordering. See MODEL_SETUP.md to register the configured model.", flush=True)
+        print("Open http://127.0.0.1:3000/static-analysis", flush=True)
+        if owned:
+            print("Press Ctrl+C to stop services started by this command.", flush=True)
+        while owned:
+            if any(process.poll() is not None for process in owned):
+                raise RuntimeError("A managed service exited. Check its output above.")
+            time.sleep(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop_owned(owned)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError) as error:
+        sys.exit(str(error))

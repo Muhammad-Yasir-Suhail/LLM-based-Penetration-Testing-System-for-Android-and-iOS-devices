@@ -1,6 +1,17 @@
-param([Parameter(Mandatory)][ValidateSet('dashboard','static','ollama')][string]$Service)
+param(
+    [ValidateSet('all','dashboard','static','ollama')][string]$Service = 'all',
+    [string]$Avd,
+    [ValidateRange(1,65535)][int]$ReconPort = 8766
+)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+if ($Service -eq 'all') {
+    if (-not (Test-Path .venv/Scripts/python.exe)) { throw 'Run ./scripts/setup.ps1 first.' }
+    $launchArgs = @()
+    if ($Avd) { $launchArgs += @('--avd', $Avd, '--recon-port', "$ReconPort") }
+    & ./.venv/Scripts/python.exe scripts/start-local.py @launchArgs
+    exit $LASTEXITCODE
+}
 $port = @{ dashboard = 3000; static = 8765; ollama = 11434 }[$Service]
 $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
 if ($listeners.Port -contains $port) { throw "Port $port is in use. Check the running service." }
