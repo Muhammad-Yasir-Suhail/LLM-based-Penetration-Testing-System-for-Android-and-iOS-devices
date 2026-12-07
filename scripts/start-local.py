@@ -95,8 +95,8 @@ def main():
         raise RuntimeError("Run npm.cmd run build first.")
     node = shutil.which("node")
     ollama = shutil.which("ollama")
-    if not node or not ollama:
-        raise RuntimeError("Make sure Node.js and Ollama are installed and on PATH.")
+    if not node:
+        raise RuntimeError("Make sure Node.js is installed and on PATH.")
 
     owned = []
     try:
@@ -104,8 +104,15 @@ def main():
         ollama_env = {**os.environ, "OLLAMA_HOST": "127.0.0.1:11434",
                       "OLLAMA_MODELS": str(PRIVATE / "ollama-models"), "OLLAMA_NO_CLOUD": "1",
                       "OLLAMA_NUM_PARALLEL": "1", "OLLAMA_MAX_LOADED_MODELS": "1"}
-        start(owned, "Ollama", 11434, [ollama, "serve"],
-              lambda: isinstance(get_json(11434, "/api/tags").get("models"), list), ollama_env)
+        if ollama:
+            optional = []
+            try:
+                start(optional, "Ollama", 11434, [ollama, "serve"],
+                      lambda: isinstance(get_json(11434, "/api/tags").get("models"), list), ollama_env)
+                owned.extend(optional)
+            except (OSError, RuntimeError) as error:
+                stop_owned(optional)
+                print(f"Ollama unavailable: {error}", flush=True)
         if args.avd:
             start(owned, "Dynamic Recon", args.recon_port,
                   [sys.executable, "member3/live_server.py", "--avd", args.avd, "--port", str(args.recon_port),
@@ -114,7 +121,7 @@ def main():
                   and health.get("avd") == args.avd)
         start(owned, "Dashboard", 3000, [node, "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1"],
               lambda: get_json(3000, "/api/copilot").get("state") in {"ready", "offline", "model_missing"})
-        if get_json(3000, "/api/copilot").get("state") != "ready":
+        if not is_ready(lambda: get_json(3000, "/api/copilot").get("state") == "ready"):
             print("Copilot is using static ordering. See MODEL_SETUP.md to register the configured model.", flush=True)
         print("Open http://127.0.0.1:3000/static-analysis", flush=True)
         if owned:
