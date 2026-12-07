@@ -1,14 +1,12 @@
 name: Member 3 CI (emulator driver tests)
 
-# Runs the Member 3 unit tests on every push / pull request that touches member3/.
+# Runs the Member 3 unit tests on main and on development branches.
 # The tests use a fake adb device, so no emulator or Android SDK is needed.
 on:
   push:
-    branches: [main, 'feature/**']
-    paths: ['member3/**', '.github/workflows/member3-ci.yml']
+    branches: [main, 'feature/**', 'feat/**', 'integration/**']
   pull_request:
-    branches: [main]
-    paths: ['member3/**', '.github/workflows/member3-ci.yml']
+    branches: [main, 'integration/**']
 
 jobs:
   member3-tests:

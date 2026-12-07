@@ -9,6 +9,8 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.*
+!.env.example
 
 *.log
 npm-debug.log*
@@ -48,3 +50,10 @@ __pycache__/
 *.ggml
 *.lora
 app_schema.json
+adapter_model.bin
+adapter_config.json
+*.sqlite
+*.sqlite3
+*.db
+/member3/apps_store/
+*.avd/
