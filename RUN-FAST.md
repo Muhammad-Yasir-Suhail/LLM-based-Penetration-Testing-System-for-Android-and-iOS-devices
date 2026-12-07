@@ -1,8 +1,7 @@
 # RUN-FAST — copy a block, paste into PowerShell, done
 
 Open **PowerShell** (or Windows Terminal) **inside the project folder** first — the folder that
-contains `package.json`. Then copy ONE whole block below and paste it. Each block first frees
-port 3000 (so you never get `EADDRINUSE: address already in use :::3000` again), then runs.
+contains `package.json`. Install Python 3.12 with the Windows `py` launcher before setup.
 
 > App opens at **http://localhost:3000**. To stop the server, press **Ctrl+C** in that terminal.
 
@@ -13,22 +12,20 @@ port 3000 (so you never get `EADDRINUSE: address already in use :::3000` again),
 Installs, builds, and starts the optimized server. Use this once; after that use block **B**.
 
 ```powershell
-Get-NetTCPConnection -LocalPort 3000 -State Listen -EA SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -EA SilentlyContinue }
-npm install
+./scripts/setup.ps1
 npm run fixtures
 npm run build
-npm start
+./scripts/start.ps1
 ```
 
 ---
 
 ## B. Production — quick restart (already built once)
 
-Skips install/build. Frees the port and starts instantly.
+Starts the existing production build and local services.
 
 ```powershell
-Get-NetTCPConnection -LocalPort 3000 -State Listen -EA SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -EA SilentlyContinue }
-npm start
+./scripts/start.ps1
 ```
 
 ---
@@ -36,8 +33,7 @@ npm start
 ## C. Development — hot reload (while coding)
 
 ```powershell
-Get-NetTCPConnection -LocalPort 3000 -State Listen -EA SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -EA SilentlyContinue }
-npm install
+./scripts/setup.ps1
 npm run fixtures
 npm run dev
 ```
@@ -47,18 +43,19 @@ npm run dev
 ## D. Python static engine — only for the `/static-analysis` page  (separate terminal)
 
 Open a **second** PowerShell in the project folder, paste this, and leave it running next to
-block A/B. Frees port 8765 first.
+the development dashboard when starting the static engine separately.
 
 ```powershell
-Get-NetTCPConnection -LocalPort 8765 -State Listen -EA SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -EA SilentlyContinue }
-if (-not (Test-Path .venv)) { py -3 -m venv .venv; .\.venv\Scripts\python -m pip install -r backend\requirements.txt }
-.\.venv\Scripts\python -m backend.static_engine.api
+./scripts/start.ps1 static
 ```
 
 ---
 
 ### Notes
-- "Stuck/old page" or *"missing required error components, refreshing…"* = an old server is still
-  on port 3000. The first line of every block kills it, so just re-run the block.
+- Setup installs both `backend/requirements.txt` and `member3/requirements.txt` into `.venv`:
+  `./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt`.
+- If a port is occupied, check the reported owner and stop only your own service from its terminal.
+- Ollama is optional. For live Dynamic Recon on an SDK-equipped machine use
+  `./scripts/start.ps1 -Avd YOUR_AVD -Sdk 'C:/Path To/Android/Sdk'`.
 - Full explanation of each engine, Vercel, the model, and the demo-laptop setup is in
   [run.md](run.md).

@@ -27,7 +27,7 @@ VulnScope has **two separate analysis engines**. You do **not** need both to dem
 ## 2. Prerequisites
 
 - **Node.js 18+** (tested on Node 24) and npm
-- **Python 3.10+** (tested on 3.14) — only for the Python static engine and Member 2 scripts
+- **Python 3.12** with the Windows `py` launcher for fresh integrated setup. Do not use Python 3.14 with the pinned backend requirements. The launcher accepts existing Python 3.11–3.13 environments if the dependencies are installed.
 - **Java 17 + JADX + Apktool** — only for `/static-analysis` decompilation (see §4.1)
 - Git
 
@@ -71,11 +71,12 @@ The `/static-analysis` page needs a local Python service. Run it **alongside** `
 
 ```powershell
 # one-time: create venv and install deps
-py -3 -m venv .venv
-.\.venv\Scripts\python -m pip install -r backend\requirements.txt
+./scripts/setup.ps1
+# Setup installs both requirement sets using the selected virtual environment:
+./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt
 
 # start the loopback analysis service (keep this terminal open)
-.\.venv\Scripts\python -m backend.static_engine.api
+./scripts/start.ps1 static
 ```
 
 The service listens on `127.0.0.1:8765`; the Next.js app proxies to it via `/api/static-engine`.
