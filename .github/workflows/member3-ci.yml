@@ -4,9 +4,9 @@ name: Member 3 CI (emulator driver tests)
 # The tests use a fake adb device, so no emulator or Android SDK is needed.
 on:
   push:
-    branches: [main, 'feature/**', 'feat/**', 'integration/**']
+    branches: [main, 'feature/**', 'feat/**', 'integration/**', 'fix/**']
   pull_request:
-    branches: [main, 'integration/**']
+    branches: [main, 'integration/**', 'fix/**']
 
 jobs:
   member3-tests:

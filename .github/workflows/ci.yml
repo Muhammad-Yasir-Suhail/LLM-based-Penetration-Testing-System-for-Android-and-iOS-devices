@@ -2,9 +2,9 @@ name: VulnScope CI/CD Pipeline
 
 on:
   push:
-    branches: [main, master, 'feat/**', 'feature/**', 'integration/**', 'remediation/**']
+    branches: [main, master, 'feat/**', 'feature/**', 'integration/**', 'fix/**', 'remediation/**']
   pull_request:
-    branches: [main, master, 'integration/**']
+    branches: [main, master, 'integration/**', 'fix/**']
   workflow_dispatch:
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
         run: pip install -r backend/requirements.txt
 
       - name: Backend unit and API checks
-        run: python -m pytest -q backend/tests
+        run: python -m pytest -q backend/tests scripts/test_start_local.py
 
       - name: Member 02 deterministic evaluation and retrieval checks
         run: |

@@ -41,6 +41,25 @@ def port_busy(port):
     return False
 
 
+def port_owner(port):
+    try:
+        owners = set()
+        for connection in psutil.net_connections(kind="tcp"):
+            if connection.status != psutil.CONN_LISTEN or connection.laddr.port != port:
+                continue
+            pid = connection.pid
+            if pid is None:
+                continue
+            try:
+                name = psutil.Process(pid).name()
+            except (psutil.Error, OSError):
+                name = "unknown process"
+            owners.add(f"PID {pid} ({name})")
+        return ", ".join(sorted(owners)) or "owner unavailable"
+    except (psutil.Error, OSError):
+        return "owner unavailable"
+
+
 def is_ready(check):
     try:
         return bool(check())
@@ -51,7 +70,7 @@ def is_ready(check):
 def start(owned, name, port, command, check, env=None):
     if port_busy(port):
         if not is_ready(check):
-            raise RuntimeError(f"Port {port} is occupied by an unverified service ({name}).")
+            raise RuntimeError(f"Port {port} is occupied: {port_owner(port)}; expected {name}.")
         print(f"{name}: reusing verified service on port {port}", flush=True)
         return
     process = subprocess.Popen(command, cwd=ROOT, env=env,

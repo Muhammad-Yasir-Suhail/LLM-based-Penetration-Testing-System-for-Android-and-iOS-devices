@@ -74,8 +74,8 @@ export function SecurityView({report}:{report:AppSchema}) {
  </article>)}{!items.length&&<Empty>No static indicators match these filters.</Empty>}<Pager page={page} total={items.length} pageSize={15} onChange={setPage}/></section>;
 }
 export function Diagnostics({report,presentation}:{report:AppSchema;presentation:Presentation|null}) {
- const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[page,setPage]=useState(0);
- const files=report.source_files.filter(f=>(filter==='all'?f.status!=='complete':f.status===filter)&&f.source.toLowerCase().includes(query.toLowerCase()));
+ const [query,setQuery]=useState(''),[filter,setFilter]=useState('affected'),[page,setPage]=useState(0);
+ const files=report.source_files.filter(f=>(filter==='all'||(filter==='affected'?f.status!=='complete':f.status===filter))&&f.source.toLowerCase().includes(query.toLowerCase()));
  const stats=report.parsing_statistics;
  const unresolved=[
   ...Object.entries(report.sdk).filter(([,v])=>v===null).map(([k])=>k),
@@ -92,8 +92,10 @@ export function Diagnostics({report,presentation}:{report:AppSchema;presentation
  <article className="sa-record"><h4>Resource limits</h4><strong className="sa-diagnostic-count">{number(stats.skipped)}</strong><p className="sa-muted">Source files skipped by configured limits. Individual reasons appear below.</p></article>
  <article className="sa-record"><h4>Unresolved metadata</h4><strong className="sa-diagnostic-count">{number(unresolved.length)}</strong><p className="sa-muted">Uncertain SDK, application configuration or component export interpretations.</p>{unresolved.length>0&&<details><summary>Fields requiring review</summary><ul>{unresolved.slice(0,30).map(k=><li key={k}>{k}</li>)}</ul></details>}</article></div>
  {report.warnings.length>0&&<div className="sa-notice"><AlertTriangle size={17}/><div><h4>Analysis warnings</h4><ul>{report.warnings.map(w=><li key={w}>{w==='jadx failed'&&report.artifacts.java>0?'JADX returned a nonzero exit code with usable Java output.':w}</li>)}</ul></div></div>}
- <h3 className="sa-section-title">Source diagnostics</h3><div className="sa-filter-row"><SearchBox label="Search source diagnostics" value={query} onChange={v=>{setQuery(v);setPage(0);}}/><select aria-label="Source diagnostic status" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}><option value="all">All affected files</option>{['incomplete','failed','skipped'].map(s=><option key={s} value={s}>{title(s)}</option>)}</select></div>
- <div className="sa-table-wrap"><table><thead><tr><th>Source</th><th>State</th><th>Reason</th></tr></thead><tbody>{files.slice(page*20,(page+1)*20).map(f=><tr key={f.source}><td><Location source={f.source}/></td><td><Badge tone="warning">{title(f.status)}</Badge></td><td>{f.reason||'No additional diagnostic'}</td></tr>)}</tbody></table></div>{!files.length&&<Empty>No source diagnostics match.</Empty>}<Pager page={page} total={files.length} pageSize={20} onChange={setPage}/>
+ <h3 className="sa-section-title">Source diagnostics</h3>
+ <p className="sa-muted">Of {number(stats.total)} Java files, {number(stats.primary + stats.fallback - stats.incomplete)} parsed completely, {number(stats.incomplete)} parsed partially, {number(stats.skipped)} were skipped and {number(stats.failed)} failed. The default view shows only files requiring review.</p>
+ <div className="sa-filter-row"><SearchBox label="Search source diagnostics" value={query} onChange={v=>{setQuery(v);setPage(0);}}/><select aria-label="Source diagnostic status" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}><option value="affected">Files requiring review</option><option value="all">All source files</option><option value="complete">Complete</option>{['incomplete','failed','skipped'].map(s=><option key={s} value={s}>{title(s)}</option>)}</select></div>
+ <div className="sa-table-wrap"><table><thead><tr><th>Source</th><th>State</th><th>Reason</th></tr></thead><tbody>{files.slice(page*20,(page+1)*20).map(f=><tr key={f.source}><td><Location source={f.source}/></td><td><Badge tone={f.status==='complete'?'success':'warning'}>{title(f.status)}</Badge></td><td>{f.reason||(f.status==='complete'?f.parser:'No additional diagnostic')}</td></tr>)}</tbody></table></div>{!files.length&&<Empty>No source diagnostics match.</Empty>}<Pager page={page} total={files.length} pageSize={20} onChange={setPage}/>
  <h3 className="sa-section-title">Static analysis boundaries</h3><ul className="sa-limitations">{report.limitations.map(l=><li key={l}><FileWarning size={15}/><span>{l}</span></li>)}</ul>
  </section>;
 }
