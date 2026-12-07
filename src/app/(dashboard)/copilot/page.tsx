@@ -27,6 +27,7 @@ interface ChatMessage {
   text: string;
   cards?: CopilotResponse['cards'];
   suggestedFollowups?: string[];
+  provider?: string;
   timestamp: string;
 }
 
@@ -36,7 +37,7 @@ export default function SecurityCopilotPage() {
     {
       id: 'msg-1',
       sender: 'ai',
-      text: `Hello Alex! I am your **SentinelX Security Copilot**.
+      text: `Hello! I am your **VulnScope Security Copilot**.
 
 I have ingested findings, AST decompiler outputs, and runtime Frida probes across **${applications.length} applications** in your workspace.
 
@@ -59,7 +60,20 @@ How can I assist you with mobile vulnerability triage, exploitability analysis, 
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const handleSendMessage = (queryText: string) => {
+  const pushHeuristic = (queryText: string) => {
+    const aiResult = generateCopilotResponse(queryText, findings);
+    setMessages(prev => [...prev, {
+      id: `ai-${Date.now()}`,
+      sender: 'ai',
+      text: aiResult.message,
+      cards: aiResult.cards,
+      suggestedFollowups: aiResult.suggestedFollowups,
+      provider: 'Heuristic engine (fine-tuned model offline)',
+      timestamp: 'Just now'
+    }]);
+  };
+
+  const handleSendMessage = async (queryText: string) => {
     if (!queryText.trim()) return;
 
     const userMsg: ChatMessage = {
@@ -73,20 +87,35 @@ How can I assist you with mobile vulnerability triage, exploitability analysis, 
     setInputQuery('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const aiResult = generateCopilotResponse(queryText, findings);
-      const aiMsg: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        sender: 'ai',
-        text: aiResult.message,
-        cards: aiResult.cards,
-        suggestedFollowups: aiResult.suggestedFollowups,
-        timestamp: 'Just now'
-      };
+    try {
+      const res = await fetch('/api/copilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: queryText, findings })
+      });
+      const data = await res.json();
 
-      setMessages(prev => [...prev, aiMsg]);
+      if (res.ok && data.source === 'model' && data.message) {
+        setMessages(prev => [...prev, {
+          id: `ai-${Date.now()}`,
+          sender: 'ai',
+          text: data.message,
+          provider: data.provider,
+          suggestedFollowups: [
+            'Generate a Frida hook for this',
+            'Give the developer remediation patch',
+            'Map this to OWASP MASVS'
+          ],
+          timestamp: 'Just now'
+        }]);
+      } else {
+        pushHeuristic(queryText);
+      }
+    } catch {
+      pushHeuristic(queryText);
+    } finally {
       setIsTyping(false);
-    }, 600);
+    }
   };
 
   return (
@@ -141,6 +170,13 @@ How can I assist you with mobile vulnerability triage, exploitability analysis, 
                     <p key={pIdx}>{paragraph}</p>
                   ))}
                 </div>
+
+                {isAi && msg.provider && (
+                  <div className="flex items-center gap-1.5 text-[10px] tabular-nums text-slate-500">
+                    <Sparkles className="w-3 h-3" />
+                    <span>{msg.provider}</span>
+                  </div>
+                )}
 
                 {/* Structured Cards (if any) */}
                 {msg.cards && msg.cards.length > 0 && (
