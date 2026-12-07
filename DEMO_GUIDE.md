@@ -20,15 +20,15 @@ Start the local application with one command from PowerShell:
 ./scripts/start.ps1
 ```
 
-This starts the dashboard, static engine, and Ollama. Ctrl+C stops only the processes the launcher started. Healthy services already running are reused. If the configured model is missing, follow [Model setup](MODEL_SETUP.md); static review still works.
+This starts the dashboard and static engine, plus Ollama when available. Ctrl+C stops only processes started by the launcher. Healthy services already running are reused. Copilot uses static ordering when Ollama or the configured model is unavailable.
 
 On Member 03's laptop, include the existing live service in the same launch:
 
 ```powershell
-./scripts/start.ps1 -Avd YOUR_AVD_NAME
+./scripts/start.ps1 -Avd YOUR_AVD_NAME -Sdk 'C:/Path To/Android/Sdk'
 ```
 
-The live service uses the existing Python and Android environment. If you set `-ReconPort`, set the same `NEXT_PUBLIC_DYNAMIC_RECON_PORT` before building the dashboard. Without an AVD argument, Dynamic Recon shows saved results.
+The live service uses the project virtual environment and resolves its SDK from `-Sdk`, then `ANDROID_HOME`, then `ANDROID_SDK_ROOT`, then PATH. To inspect tool paths, run `./scripts/check-environment.ps1 -Sdk 'C:/Path To/Android/Sdk'`. If you set `-ReconPort`, set the same `NEXT_PUBLIC_DYNAMIC_RECON_PORT` before building. Without an AVD or Android tools, Dynamic Recon shows saved results.
 
 1. Open `http://127.0.0.1:3000/static-analysis`. Upload an authorized benchmark APK, or load an existing job to save time. Show the Manifest, AST Explorer, evidence and schema export for Member 01.
 2. Select **Security Indicators**, then **Review with Copilot**. Check the model connection and request a review. Show a selected indicator's evidence, retrieved MASVS guidance, and official reference link. Explain that retrieval works offline and the local model prioritizes existing evidence.
