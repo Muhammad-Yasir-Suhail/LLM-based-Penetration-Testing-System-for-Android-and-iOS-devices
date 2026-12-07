@@ -1,8 +1,21 @@
+param([string]$Sdk)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-foreach ($command in 'node','npm.cmd','python','ollama','adb','emulator') {
+foreach ($command in 'node','npm.cmd','python','ollama') {
     $available = [bool](Get-Command $command -ErrorAction SilentlyContinue)
     Write-Host "${command}: $available"
+}
+$sdkRoot = if ($Sdk) { $Sdk } elseif ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+foreach ($tool in 'adb','emulator') {
+    $directory = if ($tool -eq 'adb') { 'platform-tools' } else { 'emulator' }
+    $candidate = if ($sdkRoot) { Join-Path (Join-Path $sdkRoot $directory) "$tool.exe" }
+    $location = if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+        (Resolve-Path -LiteralPath $candidate).Path
+    } else {
+        (Get-Command "$tool.exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    }
+    if (!$location) { $location = 'not found' }
+    Write-Host "${tool}: $location"
 }
 $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
 foreach ($port in 3000,8765,8766,11434) {
