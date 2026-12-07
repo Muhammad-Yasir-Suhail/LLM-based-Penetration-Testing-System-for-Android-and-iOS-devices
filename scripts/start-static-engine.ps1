@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-& ./.venv/Scripts/python.exe -m backend.static_engine.api
+. "$PSScriptRoot/project-python.ps1"
+Assert-ProjectPython
+& $ProjectPython -m backend.static_engine.api
 exit $LASTEXITCODE

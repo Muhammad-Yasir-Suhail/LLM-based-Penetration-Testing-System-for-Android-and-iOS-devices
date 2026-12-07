@@ -1,9 +1,15 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-if (-not (Test-Path .venv/Scripts/python.exe)) {
-    & python -m venv .venv
+. "$PSScriptRoot/project-python.ps1"
+if (-not (Test-Path -LiteralPath .venv)) {
+    $launcher = Get-Command py -CommandType Application -ErrorAction SilentlyContinue
+    if (!$launcher) { throw 'Install Python 3.12 with the Windows Python launcher (py), then rerun setup.' }
+    & $launcher.Source -3.12 -c $PythonVersionCheck 2>$null
+    if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 is required for a fresh setup. Install it and rerun setup.' }
+    & $launcher.Source -3.12 -m venv .venv
     if ($LASTEXITCODE -ne 0) { throw 'Python environment creation failed.' }
 }
+Assert-ProjectPython
 & ./.venv/Scripts/python.exe -m pip --version | Out-Null
 if ($LASTEXITCODE -ne 0) {
     & ./.venv/Scripts/python.exe -m ensurepip
