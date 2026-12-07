@@ -1,6 +1,7 @@
 param(
     [ValidateSet('all','dashboard','static','ollama')][string]$Service = 'all',
     [string]$Avd,
+    [string]$Sdk,
     [ValidateRange(1,65535)][int]$ReconPort = 8766
 )
 $ErrorActionPreference = 'Stop'
@@ -9,6 +10,7 @@ if ($Service -eq 'all') {
     if (-not (Test-Path .venv/Scripts/python.exe)) { throw 'Run ./scripts/setup.ps1 first.' }
     $launchArgs = @()
     if ($Avd) { $launchArgs += @('--avd', $Avd, '--recon-port', "$ReconPort") }
+    if ($Sdk) { $launchArgs += @('--sdk', $Sdk) }
     & ./.venv/Scripts/python.exe scripts/start-local.py @launchArgs
     exit $LASTEXITCODE
 }

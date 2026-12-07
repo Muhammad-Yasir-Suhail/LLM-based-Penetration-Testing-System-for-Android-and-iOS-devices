@@ -13,6 +13,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 import psutil
+from android_sdk import resolve_sdk
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,6 +88,7 @@ def stop_owned(owned):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--avd", help="Optional existing AVD on Member 03's configured laptop")
+    parser.add_argument("--sdk", help="Android SDK directory for Dynamic Recon")
     parser.add_argument("--recon-port", type=int, default=8766)
     args = parser.parse_args()
     if args.avd and (not 1 <= args.recon_port <= 65535 or args.recon_port in {3000, 8765, 11434}):
@@ -113,12 +115,16 @@ def main():
             except (OSError, RuntimeError) as error:
                 stop_owned(optional)
                 print(f"Ollama unavailable: {error}", flush=True)
-        if args.avd:
+        recon_env, tools = resolve_sdk(args.sdk) if args.avd else (None, {})
+        if args.avd and not all(tools.values()):
+            missing = ", ".join(name for name, location in tools.items() if not location)
+            print(f"Dynamic Recon not started: missing {missing}. Set -Sdk or check PATH.", flush=True)
+        elif args.avd:
             start(owned, "Dynamic Recon", args.recon_port,
                   [sys.executable, "member3/live_server.py", "--avd", args.avd, "--port", str(args.recon_port),
                    "--apps-dir", str(PRIVATE / "member3/apps"), "--out", str(PRIVATE / "member3/screen_graph_live.json")],
                   lambda: (health := get_json(args.recon_port, "/health")).get("ok") is True
-                  and health.get("avd") == args.avd)
+                  and health.get("avd") == args.avd, recon_env)
         start(owned, "Dashboard", 3000, [node, "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1"],
               lambda: get_json(3000, "/api/copilot").get("state") in {"ready", "offline", "model_missing"})
         if not is_ready(lambda: get_json(3000, "/api/copilot").get("state") == "ready"):
