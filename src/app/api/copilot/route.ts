@@ -64,6 +64,28 @@ export async function POST(request: NextRequest) {
         body.findings.some((f: unknown) => !f || typeof f !== 'object' || !('title' in f) || typeof f.title !== 'string')) {
       return NextResponse.json({ error: 'Invalid chat query or findings.' }, { status: 400 });
     }
+    const question = body.query.split('\nCurrent question:\n').pop()?.trim() || '';
+    const artifact = /\b(apk|application|app|package|file)\b/i;
+    const identityQuestion = artifact.test(question) &&
+      (/\b(uploaded|selected|analysed|analyzed|filename|sha-?256)\b/i.test(question) ||
+       /\b(which|identify) (?:android )?(apk|app|package|file)\b|\b(package|apk|app|file) name\b/i.test(question)) &&
+      !/vulnerabilit|findings?|remediat|\bfix\b|permissions?|backup|storage|exported|activities|methods?/i.test(question);
+    if (identityQuestion) {
+      if (!/^[a-f0-9]{32}$/.test(body.reportId || '')) {
+        return NextResponse.json({ source: 'metadata', provider: 'Workspace metadata', message: 'No static analysis report is selected.' });
+      }
+      const dir = path.join(process.env.VULNSCOPE_JOBS || path.join(process.cwd(), '.vulnscope/jobs'), body.reportId);
+      const label = await readFile(path.join(dir,'input-label.json'),'utf8').then(JSON.parse).catch(() => null);
+      // Read identity from a completed report even when it contains zero indicators.
+      try {
+        const file = path.join(dir,'app_schema.json');
+        if ((await stat(file)).size > 100 * 1024 * 1024) throw new Error('Report size limit');
+        const report: AppSchema = JSON.parse(await readFile(file,'utf8'));
+        const details = [label?.filename ? 'APK filename: ' + label.filename : 'Original APK filename was not recorded.',
+          'Package: ' + (report.application.package_name || 'unknown'), 'SHA-256: ' + report.artifact_hashes.apk_sha256];
+        return NextResponse.json({ source:'metadata', provider:'Static report metadata', message:details.join('\n') });
+      } catch { return NextResponse.json({source:'metadata',provider:'Static report metadata',message:'The selected report identity is unavailable.'}); }
+    }
     const fields = ['id','title','severity','applicationName','technicalEvidence','impact','cwe','owaspCategory','remediation'];
     const findings = body.findings.map((f: Record<string, unknown>) => Object.fromEntries(
       fields.filter(k => typeof f[k] === 'string').map(k => [k, (f[k] as string).slice(0, 500)])));

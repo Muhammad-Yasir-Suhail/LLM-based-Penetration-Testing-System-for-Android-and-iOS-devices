@@ -56,7 +56,7 @@ async function bridge(req: NextRequest) {
       '/jobs' + (req.method==='GET' ? '/' + id + (query.has('schema') ? '/schema' : '') :
       query.has('benchmark') && !localBenchmark ? '?benchmark='+encodeURIComponent(query.get('benchmark') || '') : '');
     const response = await fetch('http://127.0.0.1:8765'+endpoint,{
-      method:req.method,headers:{Authorization:'Bearer '+token,...(body ? {'Content-Length':String(body.length)} : {})},
+      method:req.method,headers:{...(req.method === 'POST' && { 'X-Apk-Name': localBenchmark ? 'androgoat.apk' : (req.headers.get('X-Apk-Name') || '').slice(0, 2048) }),Authorization:'Bearer '+token,...(body ? {'Content-Length':String(body.length)} : {})},
       body:body ? new Uint8Array(body).buffer : undefined,cache:'no-store',signal:AbortSignal.timeout(45000)});
     if (req.method==='GET' && query.has('benchmarks') && response.ok) {
       const benchmarks=await response.json();

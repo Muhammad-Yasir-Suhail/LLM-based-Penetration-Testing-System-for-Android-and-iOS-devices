@@ -901,3 +901,23 @@ html .app-main .surface-flat.sr.sr-in {
   .cursor-ring,
   .cursor-dot { display: none; }
 }
+
+.vs-theme-switch { position:fixed; bottom:1rem; left:1rem; z-index:350; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; color:var(--text); background:var(--surface-1); border:1px solid var(--line-strong); box-shadow:0 2px 8px var(--shadow-soft); }
+.vs-theme-switch:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+@media print { .vs-theme-switch { display:none; } }
+html[data-theme="light"] {
+  color-scheme:light; --bg:#f5f6f8; --surface-1:#fff; --surface-2:#f1f2f4; --surface-3:#dddfe3;
+  --text:#191b20; --text-2:#464b55; --text-3:#5c626c; --line:#d7dae0; --line-strong:#a7adb7;
+  --signal:#20232a; --signal-ink:#fff; --signal-wash:#e9ebef; --accent-text:#a81522; --accent-strong:#b51323;
+  --shadow-deep:#aab0ba; --shadow-soft:#cdd0d6; --card:#fff; --card-2:#f1f2f5; --card-glass:#fffffff2;
+  --card-line:var(--line); --card-line-hover:var(--line-strong); --panel:#f5f6f8;
+  --color-paper:var(--bg); --color-paper-2:#fff; --color-paper-3:#edf0f3; --color-ink:var(--text);
+  --color-ink-2:var(--text-2); --color-muted:var(--text-3); --color-rule:var(--line); --color-rule-2:var(--line);
+  --background:220 12% 97%; --foreground:225 13% 11%;
+}
+html[data-theme="light"] body { background:var(--bg); color:var(--text); }
+html[data-theme="light"] :is(.bg-ink,.bg-black,.bg-zinc-950,.bg-slate-950,.bg-slate-900,.nav-card,.sa-surface,.sa-record,.sa-engine-state,.sa-benchmark,.sa-upload,.sa-metric,.co-evidence,select,textarea,input) { background-color:var(--surface-1); color:var(--text); border-color:var(--line); }
+html[data-theme="light"] :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.sa-workspace,.sa-workspace h1,.sa-workspace h2,.sa-workspace h3,.sa-workspace h4,.sa-workspace strong,.sa-workspace summary) {color:var(--text);}
+html[data-theme="light"] :is([class*="text-white/"],.text-slate-400,.text-slate-500,.sa-workspace p,.sa-muted,.sa-eyebrow,.sa-location) {color:var(--text-2);}
+html[data-theme="light"] .sa-workspace :is(pre,th,td,select,input,.sa-table-wrap,.sa-search,.sa-tabs,.sa-tab,.sa-pager button) {background-color:var(--surface-1);color:var(--text);border-color:var(--line);}
+html[data-theme="light"] .btn-app-primary {background:#a61120;color:white;}

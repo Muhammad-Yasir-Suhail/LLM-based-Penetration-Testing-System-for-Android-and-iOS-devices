@@ -10,7 +10,7 @@ from .config import Config,ROOT
 from .pipeline import analyze,progress
 from .apk_validator import validate
 from .toolchain import commands
-from urllib.parse import urlsplit,parse_qs
+from urllib.parse import urlsplit,parse_qs,unquote
 import psutil
 import shutil
 cfg=Config()
@@ -80,6 +80,10 @@ class Handler(BaseHTTPRequestHandler):
                     if not chunk: raise ValueError("Incomplete upload")
                     stream.write(chunk); remaining-=len(chunk)
             validate(job/"upload.apk",cfg)
+            original = benchmark + ".apk" if benchmark else unquote(self.headers.get("X-Apk-Name", ""))
+            name = original.replace(chr(92), "/").rsplit("/", 1)[-1]
+            if name.isprintable() and len(name) <= 255 and name.lower().endswith(".apk"):
+                (job/"input-label.json").write_text(json.dumps({"filename":name}), encoding="utf-8")
             progress(job,"queued")
         except Exception:
             try:
