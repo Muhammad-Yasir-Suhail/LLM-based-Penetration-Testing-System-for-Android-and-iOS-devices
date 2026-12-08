@@ -901,3 +901,7 @@ html .app-main .surface-flat.sr.sr-in {
   .cursor-ring,
   .cursor-dot { display: none; }
 }
+
+.vs-theme-switch { position:fixed; bottom:1rem; left:1rem; z-index:350; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; color:var(--text); background:var(--surface-1); border:1px solid var(--line-strong); box-shadow:0 2px 8px var(--shadow-soft); }
+.vs-theme-switch:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+@media print { .vs-theme-switch { display:none; } }

@@ -79,7 +79,10 @@ export async function answerQuestion(query: string, findings: ChatFinding[]) {
   const { endpoint, model } = modelConfig();
   const evidence = relevantFindings(query, findings);
   // For a report answer, the model orders evidence. The report owns every factual claim.
-  const useReport = evidence.length > 0;
+  const currentQuestion = query.split('\nCurrent question:\n').pop() || query;
+  const generalQuestion = /^(?:what (?:is|are)|how (?:does|do)|explain|define|why)\b/i.test(currentQuestion.trim()) &&
+    !/findings?|report(?:ed)?|this (?:app|apk)|these|remediat|fix|hook|patch|map this/i.test(currentQuestion);
+  const useReport = evidence.length > 0 && !generalQuestion;
   // Ollama only ranks these rows. Keep full locations and remediation for the rendered answer.
   const rankingRows = evidence.map(f => ({
     title: f.title.slice(0, 160), severity: f.severity, cwe: f.cwe, owaspCategory: f.owaspCategory,
@@ -115,5 +118,5 @@ export async function answerQuestion(query: string, findings: ChatFinding[]) {
     }
     message = renderEvidence([...order, ...indexes.filter(i => !order.includes(i))].map(i => evidence[i]), query);
   }
-  return { source: 'model', provider: (/^pentest-qwen(:latest)?$/.test(model) ? 'Fine-tuned model (' : 'Local model (') + model + ')', message };
+  return { source: 'model', orderedEvidence: useReport, provider: (/^pentest-qwen(:latest)?$/.test(model) ? 'Fine-tuned model (' : 'Local model (') + model + ')', message };
 }

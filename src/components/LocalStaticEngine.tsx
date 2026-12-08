@@ -142,7 +142,7 @@ export default function LocalStaticEngine() {
   submitting.current=true;setStage('Uploading');setError('');setReport(null);setPresentation(null);setJob('');setLastStage('');
   localStorage.removeItem('vulnscope-static-job');setStarted(Date.now());setElapsed(0);
   try {
-   const d=await request<{id:string}>(endpoint+(benchmark?'?benchmark='+benchmark:''),{method:'POST',body:benchmark?undefined:file});
+   const d=await request<{id:string}>(endpoint+(benchmark?'?benchmark='+benchmark:''),{method:'POST',headers:file && !benchmark ? {'X-Apk-Name':encodeURIComponent(file.name)} : undefined,body:benchmark?undefined:file});
    localStorage.setItem('vulnscope-static-job',d.id);
    const url=new URL(window.location.href);url.searchParams.set('analysis',d.id);window.history.replaceState(window.history.state,'',url);
    setJob(d.id);setStage('queued');setHealthBusy(false);

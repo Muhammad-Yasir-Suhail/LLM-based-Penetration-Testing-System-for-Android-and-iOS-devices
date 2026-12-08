@@ -1,4 +1,7 @@
 import './test_report_guidance';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { POST } from '../src/app/api/copilot/route';
@@ -11,6 +14,25 @@ async function check() {
   const findings = Array.from({length:15}, (_,i)=>({ title:i===14?'checkServerTrusted':'Unrelated '+i, severity:'Low',remediation:'Prior answer repeated '.repeat(100) }));
   const request = () => new NextRequest('http://localhost/api/copilot', { method:'POST', body:JSON.stringify({query,findings}) });
   try {
+    const jobs = await mkdtemp(path.join(tmpdir(), 'copilot-identity-'));
+    const savedJobs = process.env.VULNSCOPE_JOBS;
+    const reportId = 'b'.repeat(32);
+    try {
+      process.env.VULNSCOPE_JOBS = jobs;
+      const dir = path.join(jobs, reportId);
+      await mkdir(dir);
+      await writeFile(path.join(dir,'app_schema.json'), JSON.stringify({application:{package_name:'test.identity'},artifact_hashes:{apk_sha256:'a'.repeat(64)}}));
+      const identity = () => POST(new NextRequest('http://localhost/api/copilot',{method:'POST',body:JSON.stringify({query:'Which APK did I upload?',reportId,findings:[]})})).then(r=>r.json());
+      assert.match((await identity()).message,/filename was not recorded/);
+      await writeFile(path.join(dir,'input-label.json'),JSON.stringify({filename:'my file.apk'}));
+      const answer = await identity();
+      assert.equal(answer.source,'metadata');
+      assert.match(answer.message,/my file.apk/);
+      assert.match(answer.message,/test.identity/);
+    } finally {
+      if (savedJobs === undefined) delete process.env.VULNSCOPE_JOBS; else process.env.VULNSCOPE_JOBS=savedJobs;
+      await rm(jobs,{recursive:true,force:true});
+    }
     process.env.OLLAMA_MODEL='pentest-qwen';
     process.env.OLLAMA_HOST='http://127.0.0.1:11434';
     global.fetch = async (_, init) => {

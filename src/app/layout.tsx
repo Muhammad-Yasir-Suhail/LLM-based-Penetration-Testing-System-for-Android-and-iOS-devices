@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './light-theme.css';
 import { AppStateProvider } from '@/context/AppStateContext';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { Interactions } from '@/components/ui/Interactions';
 import { RouteProgress } from '@/components/shell/RouteProgress';
 
@@ -21,10 +23,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{__html: "try{if(localStorage.getItem('vulnscope-theme')==='light'){document.documentElement.dataset.theme='light';document.documentElement.classList.remove('dark')}}catch{}"}}/></head>
       <body className="bg-ink text-white min-h-screen font-sans">
         <AppStateProvider>
           {children}
+          <ThemeSwitch />
           <Interactions />
           <RouteProgress />
         </AppStateProvider>

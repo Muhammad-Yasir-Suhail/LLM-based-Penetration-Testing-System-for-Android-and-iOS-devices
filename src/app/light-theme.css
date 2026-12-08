@@ -1,0 +1,39 @@
+/* Warm paper surfaces, blue-green ink and a berry accent. All overrides are light-only. */
+html[data-theme="light"] {
+  color-scheme:light;
+  --bg:#e5eae5; --surface-1:#f4f3e9; --surface-2:#e8ece3; --surface-3:#d8e1d7;
+  --text:#233b38; --text-2:#405953; --text-3:#52675f; --line:#c1cdbf; --line-strong:#93a799;
+  --accent:#913348; --accent-deep:#762438; --accent-strong:#a33950; --accent-text:#8c3046;
+  --signal:#314f46; --signal-ink:#f6f3e5; --signal-wash:#dfe8da; --accent-wash:#efdee0;
+  --accent-wash-2:#f3e7e4; --accent-line:#c4939e; --accent-glow:transparent; --focus:#226f64;
+  --card:var(--surface-1); --card-2:var(--surface-2); --card-glass:#eff1e8;
+  --card-line:var(--line); --card-line-hover:var(--line-strong); --panel:var(--surface-2);
+  --shadow-deep:rgb(49 71 59 / .14); --shadow-soft:rgb(49 71 59 / .10);
+  --edge-light:none; --color-paper:var(--bg); --color-paper-2:var(--surface-1);
+  --color-paper-3:var(--surface-2); --color-ink:var(--text); --color-ink-2:var(--text-2);
+  --color-muted:var(--text-3); --color-rule:var(--line); --color-rule-2:var(--line);
+  --color-accent:var(--signal); --color-accent-ink:var(--signal-ink);
+  --background:120 10% 91%; --foreground:173 25% 18%;
+}
+html[data-theme="light"] :is(body,.app-shell,.bg-ink,.bg-black,.bg-slate-950,.bg-zinc-950) { background:var(--bg); color:var(--text); }
+html[data-theme="light"] :is(.nav-card,.card,.panel,.sa-surface,.sa-explorer,.sa-explorer-main,.sa-metric,.sa-engine-state,.sa-loading,.co-evidence,.bg-slate-900) { background:var(--surface-1); color:var(--text); border-color:var(--line); }
+html[data-theme="light"] .nav-card { box-shadow:0 4px 16px var(--shadow-soft); background:var(--card-glass); }
+html[data-theme="light"] :is(.text-white,.text-signal,.text-slate-100,.text-slate-200,.text-slate-300,.sa-workspace,.sa-workspace h1,.sa-workspace h2,.sa-workspace h3,.sa-workspace h4,.sa-workspace strong,.sa-workspace dd,.sa-workspace summary,.sa-workspace code,.sa-method-title) { color:var(--text); }
+html[data-theme="light"] :is([class*="text-white/"],.text-slate-400,.text-slate-500,.sa-workspace p,.sa-workspace small,.sa-workspace dt,.sa-workspace label,.sa-metric>span,.sa-muted,.sa-note,.sa-location,.sa-section-head>span,.sa-package,.sa-class,.sa-hash,.sa-eyebrow,.sa-empty,.sa-text-button) { color:var(--text-2); }
+html[data-theme="light"] .sa-workspace :where(*),html[data-theme="light"] .nav-card :where(*) {border-color:var(--line);}
+html[data-theme="light"] :is(.sa-search,.sa-search input,select,textarea,input,.sa-pager button,.btn-app-secondary,.sa-benchmark) {color:var(--text);background:var(--surface-1);border-color:var(--line-strong);}
+html[data-theme="light"] :is(.sa-explorer-nav,.sa-dropzone,.sa-evidence,.sa-workspace pre,.co-card-grid>section,.sa-workspace th,.sa-record details,.sa-engine-state) {background:var(--surface-2); color:var(--text-2);border-color:var(--line);}
+html[data-theme="light"] .sa-dropzone {border:1.5px dashed #849d8d;border-radius:12px;}
+html[data-theme="light"] :is(.sa-upload-icon,.sa-indicator-icon,.sa-app-symbol,.sa-file-icon,.co-rank) {background:var(--accent-wash);color:var(--accent-text);border-color:var(--accent-line);}
+html[data-theme="light"] :is(.sa-dropzone.sa-dragging,.sa-benchmark.sa-selected,.sa-class.sa-selected,.sa-package.sa-selected) {color:var(--accent-text);background:var(--accent-wash-2);border-color:var(--accent-line);}
+html[data-theme="light"] :is(.sa-class:hover,.sa-package:hover,.sa-benchmark:hover,.sa-workspace tbody tr:hover) {background:var(--surface-3);}
+html[data-theme="light"] :is(.sa-metrics,.co-metrics,.sa-stage:after,.sa-track,.sa-distribution) {background:var(--line);border-color:var(--line);}
+html[data-theme="light"] .sa-metric-coverage {background:#dce8df;}
+html[data-theme="light"] :is(.sa-badge,.sa-stage-marker,.co-confidence-low) {color:#435953;background:#dce6df;border-color:#afc2b4;}
+html[data-theme="light"] :is(.sa-badge.sa-success,.sa-stage-completed .sa-stage-marker,.co-ready) {color:#245a40;background:#dcebdd;border-color:#abc9af;}
+html[data-theme="light"] :is(.sa-badge.sa-warning,.sa-notice,.sa-stage-warning .sa-stage-marker,.co-confidence-medium) {color:#704d16;background:#f2e5c9;border-color:#cfba8b;}
+html[data-theme="light"] :is(.sa-badge.sa-danger,.sa-stage-failed .sa-stage-marker,.sa-stage-running .sa-stage-marker,.co-notice,.co-confidence-high) {color:#842e41;background:#f1dddf;border-color:#cda1a9;}
+html[data-theme="light"] .sa-workspace .sa-notice :is(p,h4,li) {color:#694910;}
+html[data-theme="light"] :is(.btn-app-primary,.btn-app-primary svg) {color:#fff6ef;background-color:var(--accent);}
+html[data-theme="light"] [role="tab"][aria-selected="true"] {color:var(--accent-text);border-bottom-color:var(--accent);}
+html[data-theme="light"] .sa-diagnostic-count {color:var(--accent-text);}

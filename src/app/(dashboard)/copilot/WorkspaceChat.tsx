@@ -54,10 +54,10 @@ export function WorkspaceChat({job}: {job: string}) {
     const query = previous ? 'Previous context:\n' + previous.question.slice(-700) + (findings.length ? '' : '\n' + previous.answer.slice(-1200)) + '\nCurrent question:\n' + question : question;
     const evidence = relevantFindings(query, findings);
     try {
-      const res = await fetch('/api/copilot', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query, findings:evidence}) });
+      const res = await fetch('/api/copilot', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query, findings:evidence, reportId:job}) });
       const data = await res.json();
-      if (!res.ok || data.source !== 'model' || !data.message) throw new Error();
-      setTurns(t => [...t,{ question, answer:data.message, provider:data.provider + (evidence.length ? ' · Model-ordered report evidence' : '') }]);
+      if (!res.ok || !['model','metadata'].includes(data.source) || !data.message) throw new Error();
+      setTurns(t => [...t,{ question, answer:data.message, provider:data.provider + (data.orderedEvidence === true ? ' · Model-ordered report evidence' : '') }]);
     } catch {
       setTurns(t => [...t,{question, answer:generateCopilotResponse(query,evidence).message, provider:evidence.length ? 'Recorded evidence (model response unavailable)' : 'Heuristic engine (fine-tuned model offline)'}]);
     } finally { setBusy(false); }
