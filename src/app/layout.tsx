@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import './light-theme.css';
 import { AppStateProvider } from '@/context/AppStateContext';
 import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { Interactions } from '@/components/ui/Interactions';
