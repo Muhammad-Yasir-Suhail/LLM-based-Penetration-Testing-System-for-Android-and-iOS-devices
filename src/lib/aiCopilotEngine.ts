@@ -1,3 +1,4 @@
+import { reportGuidance } from './reportGuidance';
 export interface ChatFinding {
   title: string;
   id?: string;
@@ -36,17 +37,18 @@ export function relevantFindings(query: string, findings: ChatFinding[]) {
   return Array.from(selected);
 }
 
-export function renderEvidence(findings: ChatFinding[]) {
-  return findings.map(f => [
-    '### ' + f.title, [f.applicationName, f.severity].filter(Boolean).join(' � '),
+export function renderEvidence(findings: ChatFinding[], query = '') {
+  const records = findings.map(f => [
+    '### ' + f.title, [f.applicationName, f.severity].filter(Boolean).join(' / '),
     f.impact && f.impact !== f.title ? f.impact : '',
     f.technicalEvidence, [f.cwe, f.owaspCategory].filter(Boolean).join(' / '),
     f.remediation
   ].filter(Boolean).join('\n\n')).join('\n\n');
+  return [records, reportGuidance(query, findings)].filter(Boolean).join('\n\n');
 }
 
 export function generateCopilotResponse(query: string, findings: ChatFinding[]) {
-  const message = renderEvidence(relevantFindings(query, findings));
+  const message = renderEvidence(relevantFindings(query, findings), query);
   const tls = /checkServerTrusted|trustmanager|certificate/i.test(query)
     ? 'General TLS remediation: remove the permissive trust manager and use platform certificate and hostname validation. Verify that an untrusted certificate is rejected in an automated test.' : '';
   return { message: [tls, message].filter(Boolean).join('\n\n') || 'No workspace findings are available for offline review.' };

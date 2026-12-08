@@ -52,8 +52,8 @@ the development dashboard when starting the static engine separately.
 ---
 
 ### Notes
-- Setup installs both `backend/requirements.txt` and `member3/requirements.txt` into `.venv`:
-  `./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt`.
+- Setup installs the backend, Member 02 and Member 03 requirements into `.venv`:
+  `./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt -r main-engine/member2/requirements.txt`.
 - If a port is occupied, check the reported owner and stop only your own service from its terminal.
 - Ollama is optional. For live Dynamic Recon on an SDK-equipped machine use
   `./scripts/start.ps1 -Avd YOUR_AVD -Sdk 'C:/Path To/Android/Sdk'`.

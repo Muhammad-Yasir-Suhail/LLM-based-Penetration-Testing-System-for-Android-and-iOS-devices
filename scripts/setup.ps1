@@ -15,7 +15,7 @@ if ($LASTEXITCODE -ne 0) {
     & ./.venv/Scripts/python.exe -m ensurepip
     if ($LASTEXITCODE -ne 0) { throw 'Could not install pip into the project environment.' }
 }
-& ./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt
+& ./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt -r main-engine/member2/requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
 & npm.cmd ci
 if ($LASTEXITCODE -ne 0) { throw 'Node dependency installation failed.' }

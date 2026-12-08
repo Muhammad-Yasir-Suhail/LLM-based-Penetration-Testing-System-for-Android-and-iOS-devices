@@ -27,7 +27,7 @@ VulnScope has **two separate analysis engines**. You do **not** need both to dem
 ## 2. Prerequisites
 
 - **Node.js 18+** (tested on Node 24) and npm
-- **Python 3.12** with the Windows `py` launcher for fresh integrated setup. Do not use Python 3.14 with the pinned backend requirements. The launcher accepts existing Python 3.11–3.13 environments if the dependencies are installed.
+- **Python 3.12** with the Windows `py` launcher for fresh integrated setup. The launcher accepts existing Python 3.11–3.14 environments with the pinned dependencies installed. Fresh setup still selects 3.12 for Windows wheel availability.
 - **Java 17 + JADX + Apktool** — only for `/static-analysis` decompilation (see §4.1)
 - Git
 
@@ -73,7 +73,7 @@ The `/static-analysis` page needs a local Python service. Run it **alongside** `
 # one-time: create venv and install deps
 ./scripts/setup.ps1
 # Setup installs both requirement sets using the selected virtual environment:
-./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt
+./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt -r member3/requirements.txt -r main-engine/member2/requirements.txt
 
 # start the loopback analysis service (keep this terminal open)
 ./scripts/start.ps1 static

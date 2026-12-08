@@ -5,7 +5,7 @@ import type { AnalysisSession } from '@/types/agent';
 
 type Turn = { question: string; answer: string; provider: string };
 const prompts = ['Summarize the workspace findings', 'Prioritize developer remediations'];
-const followups = ['Suggest a defensive regression test', 'Give the remediation patch', 'Map this to OWASP MASVS'];
+const followups = ['Generate a Frida verification hook', 'Suggest a defensive regression test', 'Give the remediation patch', 'Map this to OWASP MASVS'];
 
 function Markdown({ text }: { text: string }) {
   return <>{text.split(/^```[^\n]*$/gm).map((part, i) => i % 2

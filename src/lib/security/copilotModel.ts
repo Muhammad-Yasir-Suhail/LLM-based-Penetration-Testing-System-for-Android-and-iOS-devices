@@ -108,7 +108,7 @@ export async function answerQuestion(query: string, findings: ChatFinding[]) {
         order.some(i => !Number.isInteger(i) || !indexes.includes(i)) || new Set(order).size !== order.length) {
       throw new Error('Invalid evidence order');
     }
-    message = renderEvidence([...order, ...indexes.filter(i => !order.includes(i))].map(i => evidence[i]));
+    message = renderEvidence([...order, ...indexes.filter(i => !order.includes(i))].map(i => evidence[i]), query);
   }
   return { source: 'model', provider: (/^pentest-qwen(:latest)?$/.test(model) ? 'Fine-tuned model (' : 'Local model (') + model + ')', message };
 }

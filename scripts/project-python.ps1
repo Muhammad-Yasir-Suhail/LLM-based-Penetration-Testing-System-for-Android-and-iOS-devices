@@ -1,5 +1,5 @@
 $ProjectPython = Join-Path (Split-Path $PSScriptRoot -Parent) '.venv/Scripts/python.exe'
-$PythonVersionCheck = 'import sys; sys.exit(0 if (3, 11) <= sys.version_info[:2] <= (3, 13) else 1)'
+$PythonVersionCheck = 'import sys; sys.exit(0 if (3, 11) <= sys.version_info[:2] <= (3, 14) else 1)'
 
 function Assert-ProjectPython {
     if (!(Test-Path -LiteralPath $ProjectPython -PathType Leaf)) {

@@ -1,3 +1,4 @@
+import './test_report_guidance';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { POST } from '../src/app/api/copilot/route';

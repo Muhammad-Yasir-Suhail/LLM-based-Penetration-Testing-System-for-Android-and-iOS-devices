@@ -103,3 +103,13 @@ def test_setup_selects_python_312(tmp_path):
     assert "PY ARGS -3.12 -c" in result.stdout
     assert "PY ARGS -3.12 -m venv .venv" in result.stdout
     assert "-3.14" not in result.stdout
+
+def test_project_python_policy_and_member_requirements():
+    import re
+    scripts = Path(__file__).parent
+    setup = (scripts / "setup.ps1").read_text()
+    assert "-r main-engine/member2/requirements.txt" in setup
+    code = re.search(r"\$PythonVersionCheck = '([^']+)'", (scripts / "project-python.ps1").read_text()).group(1)
+    for minor, expected in [(10, 1), (12, 0), (14, 0), (15, 1)]:
+        probe = f"import sys; sys.version_info = (3,{minor},7);" + code
+        assert subprocess.run([sys.executable, "-c", probe]).returncode == expected
