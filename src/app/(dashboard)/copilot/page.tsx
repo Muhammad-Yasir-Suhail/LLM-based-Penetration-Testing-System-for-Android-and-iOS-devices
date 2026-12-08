@@ -1,5 +1,6 @@
 'use client';
 
+import { WorkspaceChat } from './WorkspaceChat';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Activity, ArrowUpRight, BookOpen, ChevronRight, Clock3, FileCode2, ListChecks, Loader2, Radio, ShieldCheck } from 'lucide-react';
@@ -88,9 +89,9 @@ export default function SecurityCopilotPage() {
   async function checkHealth() {
     setHealth({ state: 'checking' });
     try {
-      const response = await fetch('/api/copilot', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+      const response = await fetch('/api/copilot/health', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
       const data = await response.json();
-      setHealth({ state: response.ok && (data.state === 'ready' || data.state === 'model_missing') ? data.state : 'offline',
+      setHealth({ state: response.ok && data.online === true ? 'ready' : 'offline',
         model: response.ok && typeof data.model === 'string' ? data.model : undefined });
     } catch { setHealth({ state: 'offline' }); }
   }
@@ -143,6 +144,7 @@ export default function SecurityCopilotPage() {
         <strong className={`co-connection co-${health.state}`}>{healthLabels[health.state]}</strong><small>{health.model || 'Local Ollama'}</small>
       </div>
     </section>
+    <WorkspaceChat job={job}/>
     <section className="sa-surface co-actions" aria-label="Review controls">
       <div><h2>Review a static report</h2><p className="sa-muted">{job ? 'A static report is selected. You can review it even when Ollama is offline.' : 'Run or open an APK analysis to select a report.'}</p></div>
       <div className="sa-actions">

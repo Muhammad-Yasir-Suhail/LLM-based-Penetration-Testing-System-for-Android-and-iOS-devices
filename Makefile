@@ -32,6 +32,7 @@ ollama:
 	powershell -NoProfile -File scripts/start.ps1 ollama
 
 run:
+	node -e "require('@next/env').loadEnvConfig(process.cwd()); require('node:child_process').execFileSync('powershell', ['-NoProfile', '-File', 'scripts/ensure-ollama.ps1'], { stdio: 'inherit' })"
 	powershell -NoProfile -File scripts/start.ps1 dashboard
 
 dev:

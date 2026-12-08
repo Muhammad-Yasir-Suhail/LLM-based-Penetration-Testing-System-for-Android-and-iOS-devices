@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { AppSchema } from '@/components/static-analysis/model';
-import { modelHealth, reviewWithOllama } from '@/lib/security/copilotModel';
+import { answerQuestion, modelHealth, reviewWithOllama } from '@/lib/security/copilotModel';
 import { knowledgeKey, retrieveKnowledge } from '@/lib/security/copilotKnowledge';
 
 export const runtime = 'nodejs';
@@ -28,7 +28,23 @@ async function loadReview(file: string) {
   return readShortlist(report);
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const job = request.nextUrl.searchParams.get('context');
+  if (job !== null) {
+    if (!/^[a-f0-9]{32}$/.test(job) || process.env.VERCEL) return NextResponse.json({ error: 'Invalid report' }, { status: 400 });
+    try {
+      const file = path.join(process.env.VULNSCOPE_JOBS || path.join(process.cwd(), '.vulnscope/jobs'), job, 'app_schema.json');
+      if ((await stat(file)).size > 100 * 1024 * 1024) return NextResponse.json({ error: 'Report size limit' }, { status: 413 });
+      const { shortlist, locations, packageName } = await loadReview(file);
+      return NextResponse.json({ findings: shortlist.map(item => ({
+        id: item.id, title: item.description, applicationName: packageName, severity: item.severity,
+        technicalEvidence: item.evidence_refs.map(id => locations.get(id)).filter(Boolean)
+          .map(e => e!.source + (e!.line == null ? '' : ':' + e!.line)).join(', '),
+        cwe: item.standards.filter(s => s.startsWith('CWE')).join(', '),
+        owaspCategory: item.standards.filter(s => !s.startsWith('CWE')).join(', '), remediation: item.remediation
+      })) });
+    } catch { return NextResponse.json({ error: 'Report unavailable' }, { status: 404 }); }
+  }
   return NextResponse.json(process.env.VERCEL ? { state: 'offline' } : await modelHealth());
 }
 
@@ -39,6 +55,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   }
   const job = request.nextUrl.searchParams.get('id') || '';
+  if (!request.nextUrl.searchParams.has('id')) {
+    const body = await request.json().catch(() => null);
+    if (typeof body?.query !== 'string' || !body.query.trim() || body.query.length > 8000 ||
+        !Array.isArray(body.findings) || body.findings.length > 100 ||
+        body.findings.some((f: unknown) => !f || typeof f !== 'object' || !('title' in f) || typeof f.title !== 'string')) {
+      return NextResponse.json({ error: 'Invalid chat query or findings.' }, { status: 400 });
+    }
+    const fields = ['id','title','severity','applicationName','technicalEvidence','impact','cwe','owaspCategory','remediation'];
+    const findings = body.findings.map((f: Record<string, unknown>) => Object.fromEntries(
+      fields.filter(k => typeof f[k] === 'string').map(k => [k, (f[k] as string).slice(0, 500)])));
+    if (active) return NextResponse.json({ source: 'unavailable', reason: 'Model is busy.' });
+    active = true;
+    try { return NextResponse.json(await answerQuestion(body.query, findings)); }
+    catch { return NextResponse.json({ source: 'unavailable', reason: 'The local model did not return an answer.' }); }
+    finally { active = false; }
+  }
   if (!/^[a-f0-9]{32}$/.test(job)) return NextResponse.json({ error: 'Select a static analysis job.' }, { status: 400 });
   if (active) return NextResponse.json({ error: 'A review is already in progress.' }, { status: 409 });
   active = true;

@@ -56,6 +56,7 @@ jobs:
         run: |
           npx --no-install tsx scripts/test_static_ui.ts
           npx --no-install tsx scripts/test_copilot_review.ts
+          npx --no-install tsx scripts/test_copilot_chat.ts
           npx --no-install tsc --noEmit
 
       - name: Verify Next.js Production Build
