@@ -51,7 +51,7 @@ export function WorkspaceChat({job}: {job: string}) {
   async function send(question: string, previous = turns.at(-1)) {
     if (busy || !question.trim()) return;
     setBusy(true); setInput('');
-    const query = previous ? 'Previous question and answer for context:\n' + previous.question.slice(-700) + '\n' + previous.answer.slice(-2000) + '\nCurrent question:\n' + question : question;
+    const query = previous ? 'Previous context:\n' + previous.question.slice(-700) + (findings.length ? '' : '\n' + previous.answer.slice(-1200)) + '\nCurrent question:\n' + question : question;
     const evidence = relevantFindings(query, findings);
     try {
       const res = await fetch('/api/copilot', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query, findings:evidence}) });
@@ -66,6 +66,7 @@ export function WorkspaceChat({job}: {job: string}) {
     <button key={label} className="btn-app btn-app-secondary" disabled={busy} onClick={() => send(label,previous)}>{label}</button>)}</div>;
   return <section className="sa-surface co-actions"><div><h2>Ask Security Copilot</h2><p className="sa-muted">{status}</p></div>
     {buttons(prompts)}
+    {job && <small className="sa-muted">Verification templates observe calls to getSharedPreferences, getReadableDatabase, and getWritableDatabase.</small>}
     <div className="w-full space-y-4" aria-live="polite">{turns.map((turn,i) => <article key={i} className="sa-record"><h3>{turn.question}</h3>
       <small>{turn.provider}</small><Markdown text={turn.answer}/>{buttons(followups,turn)}</article>)}{busy && <p role="status">Preparing an answer…</p>}</div>
     <form className="w-full space-y-2" onSubmit={e=>{e.preventDefault(); void send(input);}}>

@@ -8,7 +8,7 @@ import { generateCopilotResponse } from '../src/lib/aiCopilotEngine';
 async function check() {
   const original = fetch;
   const query = 'How do I fix an empty checkServerTrusted that accepts all certificates?';
-  const findings = Array.from({length:15}, (_,i)=>({ title:i===14?'checkServerTrusted':'Unrelated '+i, severity:'Low' }));
+  const findings = Array.from({length:15}, (_,i)=>({ title:i===14?'checkServerTrusted':'Unrelated '+i, severity:'Low',remediation:'Prior answer repeated '.repeat(100) }));
   const request = () => new NextRequest('http://localhost/api/copilot', { method:'POST', body:JSON.stringify({query,findings}) });
   try {
     process.env.OLLAMA_MODEL='pentest-qwen';
@@ -20,6 +20,8 @@ async function check() {
       assert.equal(body.stream,false);
       const evidence = JSON.parse(body.messages[1].content).evidence;
       assert.equal(evidence.length,12);
+      assert.ok(!body.messages[1].content.includes('Prior answer repeated'));
+      assert.equal(body.options.num_predict,128);
       assert.equal(evidence[0].title,'checkServerTrusted');
       return Response.json({done:true,message:{content:JSON.stringify({order:[0]})}});
     };
