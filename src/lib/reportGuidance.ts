@@ -21,6 +21,10 @@ function patchAdvice(f: ChatFinding) {
 
 // Only observe invocation of fixed platform APIs. Never interpolate report strings into executable JS.
 const probes: Record<string, { owner: string; signature: string }> = {
+  getPreferences: { owner: 'android.app.Activity', signature: "'int'" },
+  openFileOutput: { owner: 'android.content.ContextWrapper', signature: "'java.lang.String', 'int'" },
+  openOrCreateDatabase: { owner: 'android.content.ContextWrapper', signature: "'java.lang.String', 'int', 'android.database.sqlite.SQLiteDatabase$CursorFactory'" },
+  addJavascriptInterface: { owner: 'android.webkit.WebView', signature: "'java.lang.Object', 'java.lang.String'" },
   getSharedPreferences: { owner: 'android.content.ContextWrapper', signature: "'java.lang.String', 'int'" },
   getWritableDatabase: { owner: 'android.database.sqlite.SQLiteOpenHelper', signature: '' },
   getReadableDatabase: { owner: 'android.database.sqlite.SQLiteOpenHelper', signature: '' }
@@ -41,11 +45,14 @@ export function reportGuidance(query: string, findings: ChatFinding[]) {
     groups.forEach((refs, advice) => sections.push('### Developer fix\n' + Array.from(new Set(refs)).join(', ') + '\n\n' + advice));
   }
   if (/\bfrida\b|\bdynamic verification\b|\bverification hook\b/i.test(question)) {
-    const methods = Array.from(new Set(findings.map(storageMethod).filter((m): m is string => !!m)));
-    if (!methods.length) sections.push('No observation template matches a storage API in the supplied findings.');
-    for (const method of methods) {
+    const matches = Object.keys(probes).map(method => ({
+      method, refs: findings.filter(f => f.title.startsWith(method + ' storage API reference.') ||
+        (method === 'addJavascriptInterface' && f.title.startsWith(method + ' reference with ')))
+        .map(f => f.technicalEvidence || f.title)
+    })).filter(match => match.refs.length);
+    if (!matches.length) sections.push('No observed API in the supplied findings matches a supported invocation probe.');
+    for (const { method, refs } of matches) {
       const { owner, signature } = probes[method];
-      const refs = findings.filter(f => storageMethod(f) === method).map(f => f.technicalEvidence || f.title);
       sections.push('### Frida verification template\n' + refs.join(', ') +
         '\n\nGeneric Android framework observation point for an owned debug build. A hit records only that this API ran somewhere in the process. A missed hit is inconclusive.\n\n```javascript\n' +
         'Java.perform(function () {\n  const api = Java.use("' + owner + '");\n  const original = api.' + method + '.overload(' + signature + ');\n' +

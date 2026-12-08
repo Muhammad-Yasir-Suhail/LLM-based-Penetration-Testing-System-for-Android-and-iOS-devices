@@ -31,3 +31,12 @@ for (const code of snippets) {
 }
 assert.match(generateCopilotResponse('How do I fix these findings?',findings).message,/SQLCipher/);
 assert.doesNotMatch(renderEvidence([findings[0]],'Frida hook'),/Java.perform/);
+
+for (const method of ['getPreferences','openFileOutput','openOrCreateDatabase','addJavascriptInterface']) {
+  const title = method + (method === 'addJavascriptInterface' ? ' reference with resolved WebView receiver.' : ' storage API reference.');
+  const result = renderEvidence([{title, technicalEvidence:'example.java:7'}], 'Frida hook');
+  assert.ok(result.includes('api.' + method + '.overload('));
+  assert.ok(result.includes('return original.call(this, ...args)'));
+  assert.doesNotMatch(result,/console\.log\(args/);
+}
+assert.doesNotMatch(renderEvidence([{title:'Method is exposed through a JavascriptInterface annotation.'}], 'Frida hook'), /Java.perform/);
