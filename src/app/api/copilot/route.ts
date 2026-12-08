@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { AppSchema } from '@/components/static-analysis/model';
 import { answerQuestion, modelHealth, reviewWithOllama } from '@/lib/security/copilotModel';
+import { relevantFindings } from '@/lib/aiCopilotEngine';
 import { knowledgeKey, retrieveKnowledge } from '@/lib/security/copilotKnowledge';
 
 export const runtime = 'nodejs';
@@ -10,22 +11,23 @@ export const dynamic = 'force-dynamic';
 
 let active = false;
 
-function readShortlist(report: AppSchema) {
+function readShortlist(report: AppSchema, chat: boolean) {
   const confidence = ['high', 'medium', 'low'];
   const shortlist = report.security_indicators.filter(item => item.evidence_refs.length > 0).sort((left, right) =>
     Number(right.category === 'suspicious_configuration') - Number(left.category === 'suspicious_configuration') ||
-    confidence.indexOf(left.confidence) - confidence.indexOf(right.confidence)).slice(0, 8);
+    confidence.indexOf(left.confidence) - confidence.indexOf(right.confidence));
+  if (!chat) shortlist.splice(8);
   const refs = new Set(shortlist.flatMap(item => item.evidence_refs));
   const locations = new Map(report.evidence.filter(item => refs.has(item.id)).map(({ id, source, line }) => [id, { id, source, line }]));
   return { shortlist, locations, packageName: report.application.package_name, analysisStatus: report.analysis_status, total: report.security_indicators.length };
 }
 
-async function loadReview(file: string) {
+async function loadReview(file: string, chat = false) {
   const report: AppSchema = JSON.parse(await readFile(file, 'utf8'));
   if (report.schema_version !== '1.1.0' || !['completed', 'partial'].includes(report.analysis_status)) {
     throw new Error('This report cannot be reviewed.');
   }
-  return readShortlist(report);
+  return readShortlist(report, chat);
 }
 
 export async function GET(request: NextRequest) {
@@ -35,14 +37,14 @@ export async function GET(request: NextRequest) {
     try {
       const file = path.join(process.env.VULNSCOPE_JOBS || path.join(process.cwd(), '.vulnscope/jobs'), job, 'app_schema.json');
       if ((await stat(file)).size > 100 * 1024 * 1024) return NextResponse.json({ error: 'Report size limit' }, { status: 413 });
-      const { shortlist, locations, packageName } = await loadReview(file);
-      return NextResponse.json({ findings: shortlist.map(item => ({
+      const { shortlist, locations, packageName } = await loadReview(file, true);
+      return NextResponse.json({ total: shortlist.length, findings: relevantFindings('', shortlist.map(item => ({
         id: item.id, title: item.description, applicationName: packageName, severity: item.severity,
         technicalEvidence: item.evidence_refs.map(id => locations.get(id)).filter(Boolean)
           .map(e => e!.source + (e!.line == null ? '' : ':' + e!.line)).join(', '),
         cwe: item.standards.filter(s => s.startsWith('CWE')).join(', '),
         owaspCategory: item.standards.filter(s => !s.startsWith('CWE')).join(', '), remediation: item.remediation
-      })) });
+      }))) });
     } catch { return NextResponse.json({ error: 'Report unavailable' }, { status: 404 }); }
   }
   return NextResponse.json(process.env.VERCEL ? { state: 'offline' } : await modelHealth());

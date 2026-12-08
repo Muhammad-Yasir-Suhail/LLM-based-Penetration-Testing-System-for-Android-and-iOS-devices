@@ -33,16 +33,16 @@ export function WorkspaceChat({job}: {job: string}) {
     }
     async function load() {
       const [sessions, ast] = await Promise.allSettled([
-        read('/api/analysis/sessions').then(data => (data.sessions as AnalysisSession[]).flatMap(s =>
+        job ? Promise.resolve([]) : read('/api/analysis/sessions').then(data => (data.sessions as AnalysisSession[]).flatMap(s =>
           (s.findings || []).map(f => ({ id: s.sessionId + ':' + f.stableId, title: f.title, severity: f.severity,
             applicationName: s.targetApk.fileName, technicalEvidence: f.evidence, impact: f.description,
             cwe: f.cwe, owaspCategory: f.owaspCategory, remediation: f.remediation })))),
         job ? read('/api/copilot?context=' + job).then(data => data.findings as ChatFinding[]) : Promise.resolve([])
       ]);
       if (!current) return;
-      const rows = [...(ast.status === 'fulfilled' ? ast.value : []), ...(sessions.status === 'fulfilled' ? sessions.value : [])];
+      const rows = job ? (ast.status === 'fulfilled' ? ast.value : []) : (sessions.status === 'fulfilled' ? sessions.value : []);
       setFindings(rows);
-      setStatus(rows.length + ' workspace evidence records loaded.' + (sessions.status === 'rejected' ? ' Session findings unavailable.' : '') + (ast.status === 'rejected' ? ' Static report unavailable.' : ''));
+      setStatus(rows.length + (job ? ' selected report records in chat context.' : ' workspace evidence records loaded.') + (sessions.status === 'rejected' ? ' Session findings unavailable.' : '') + (ast.status === 'rejected' ? ' Static report unavailable.' : ''));
     }
     void load();
     return () => { current = false; };
@@ -57,9 +57,9 @@ export function WorkspaceChat({job}: {job: string}) {
       const res = await fetch('/api/copilot', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query, findings:evidence}) });
       const data = await res.json();
       if (!res.ok || data.source !== 'model' || !data.message) throw new Error();
-      setTurns(t => [...t,{ question, answer:data.message, provider:data.provider }]);
+      setTurns(t => [...t,{ question, answer:data.message, provider:data.provider + (evidence.length ? ' · Model-ordered report evidence' : '') }]);
     } catch {
-      setTurns(t => [...t,{question, answer:generateCopilotResponse(query,evidence).message, provider:'Heuristic engine (fine-tuned model offline)'}]);
+      setTurns(t => [...t,{question, answer:generateCopilotResponse(query,evidence).message, provider:evidence.length ? 'Recorded evidence (model response unavailable)' : 'Heuristic engine (fine-tuned model offline)'}]);
     } finally { setBusy(false); }
   }
   const buttons = (labels: string[], previous?: Turn) => <div className="sa-actions">{labels.map(label =>

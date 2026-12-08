@@ -20,9 +20,28 @@ async function check() {
       const evidence = JSON.parse(body.messages[1].content).evidence;
       assert.equal(evidence.length,12);
       assert.equal(evidence[0].title,'checkServerTrusted');
-      return Response.json({done:true,message:{content:'Fixture answer'}});
+      return Response.json({done:true,message:{content:JSON.stringify({order:[0]})}});
     };
-    assert.deepEqual(await (await POST(request())).json(), {source:'model',provider:'Fine-tuned model (pentest-qwen)',message:'Fixture answer'});
+    const ranked = await (await POST(request())).json();
+    assert.equal(ranked.source,'model');
+    assert.equal(ranked.provider,'Fine-tuned model (pentest-qwen)');
+    assert.match(ranked.message,/checkServerTrusted/);
+    const paths = ['AppLaunchChecker.java','MultiDexExtractor.java','zzbfw.java','AndroidManifest.xml','FtsOptions.java'];
+    const records = paths.map((name,i) => ({title:'API reference. Data sensitivity and protection are unresolved.',
+      severity:'Info', technicalEvidence:name + ':' + (i+1), applicationName:'example.fixture',
+      cwe:i===4?'CWE-798':'', owaspCategory:i===3?'MASVS-PLATFORM-1':'MASVS-STORAGE-1'}));
+    const reportRequest = () => new NextRequest('http://localhost/api/copilot',{method:'POST',body:JSON.stringify({query:'Summarize',findings:records})});
+    global.fetch=async()=>Response.json({message:{content:JSON.stringify({order:[1],comment:'Confirmed sensitive data at rest. CWE-252.'})}});
+    const reportAnswer = await (await POST(reportRequest())).json();
+    assert.equal(reportAnswer.source,'model');
+    for (const f of records) assert.ok(reportAnswer.message.includes(f.technicalEvidence));
+    assert.match(reportAnswer.message,/CWE-798/);
+    assert.match(reportAnswer.message,/MASVS-PLATFORM-1/);
+    assert.match(reportAnswer.message,/Data sensitivity and protection are unresolved/);
+    assert.doesNotMatch(reportAnswer.message,/CWE-252|confirmed sensitive/i);
+    global.fetch=async()=>Response.json({message:{content:'Confirmed sensitive data at rest. CWE-252.'}});
+    assert.equal((await (await POST(reportRequest())).json()).source,'unavailable');
+    assert.match(generateCopilotResponse('summarize',records).message,/FtsOptions.java:5/);
     for (const simulate of [
       async()=>new Response(null,{status:404}), async()=>Response.json({message:{content:' '}}),
       async()=>{throw new TypeError('Network failure')}, async()=>{throw new DOMException('Timeout','TimeoutError')}
