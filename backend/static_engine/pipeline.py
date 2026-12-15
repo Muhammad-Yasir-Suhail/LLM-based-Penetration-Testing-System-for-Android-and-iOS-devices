@@ -107,7 +107,8 @@ def analyze(apk,cfg=None,work=None):
         for name in ("jadx","apktool"):
             progress(work,name)
             args=["-j","2","--no-res","-d",str(work/"jadx"),str(target)] if name=="jadx" else [
-                "d","-j","2","-f","-p",str(work/"framework"),"-o",str(work/"apktool"),str(target)]
+                # Apktool 2.9.x has no -j option; passing it makes every decode fail.
+                "d","-f","-p",str(work/"framework"),"-o",str(work/"apktool"),str(target)]
             telemetry[name]=execute(cmds[name]+args if cmds[name] else None,work,cfg)
             (work/"telemetry.json").write_text(json.dumps(telemetry,indent=2),encoding="utf-8")
             tools[name]=dict(status=telemetry[name]["status"],version=telemetry["versions"][name]["version"],

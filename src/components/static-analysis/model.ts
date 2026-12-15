@@ -48,7 +48,7 @@ export interface Presentation {
  telemetry:Record<string,{seconds?:number;peak_rss_bytes?:number;exit_code?:number|null;diagnostic_codes?:string[]}>|null;
 }
 export const number=(value:number)=>value.toLocaleString();
-export const percent=(value:number,total:number)=>total ? (100*value/total).toFixed(1)+'%' : 'â€”';
+export const percent=(value:number,total:number)=>total ? (100*value/total).toFixed(1)+'%' : '—';
 export const size=(bytes:number)=>bytes>=1048576 ? (bytes/1048576).toFixed(1)+' MB' : (bytes/1024).toFixed(1)+' KB';
 export const title=(value:string)=>value.replace(/_/g,' ').split(' ').map(word=>({api:'API',ast:'AST',sdk:'SDK',tls:'TLS',xml:'XML',webview:'WebView',jadx:'JADX',apktool:'Apktool'} as Record<string,string>)[word.toLowerCase()] || word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
 export function coverage(report:AppSchema) {

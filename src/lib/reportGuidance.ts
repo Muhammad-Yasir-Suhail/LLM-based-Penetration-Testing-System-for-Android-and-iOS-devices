@@ -4,7 +4,7 @@ function storageMethod(finding: ChatFinding) {
   return /\b(getSharedPreferences|getWritableDatabase|getReadableDatabase)\b/.exec(finding.title)?.[1];
 }
 
-function patchAdvice(f: ChatFinding) {
+export function patchAdvice(f: ChatFinding) {
   if (/\ballowBackup\b/i.test(f.title)) {
     return 'If product policy excludes app data from backup, set this attribute on the existing application element in the source manifest:\n\n```xml\nandroid:allowBackup="false"\n```\nInspect the merged release manifest. Test cloud restore and device-to-device transfer separately on supported Android versions.';
   }
@@ -29,6 +29,18 @@ const probes: Record<string, { owner: string; signature: string }> = {
   getWritableDatabase: { owner: 'android.database.sqlite.SQLiteOpenHelper', signature: '' },
   getReadableDatabase: { owner: 'android.database.sqlite.SQLiteOpenHelper', signature: '' }
 };
+
+/** Observation-only Frida templates for recorded API calls that have a fixed framework probe. */
+export function verificationTemplates(findings: ChatFinding[]) {
+  return Object.keys(probes).map(method => ({
+    method, findings: findings.filter(f => f.title.startsWith(method + ' storage API reference.') ||
+      (method === 'addJavascriptInterface' && f.title.startsWith(method + ' reference with ')))
+  })).filter(match => match.findings.length).map(({ method, findings: matched }) => {
+    const { owner, signature } = probes[method];
+    return { method, findings: matched, code: 'Java.perform(function () {\n  const api = Java.use("' + owner + '");\n  const original = api.' + method + '.overload(' + signature + ');\n' +
+      '  original.implementation = function (...args) {\n    console.log("' + method + ' called");\n    return original.call(this, ...args);\n  };\n});' };
+  });
+}
 
 export function reportGuidance(query: string, findings: ChatFinding[]) {
   const question = query.split('\nCurrent question:\n').pop() || '';

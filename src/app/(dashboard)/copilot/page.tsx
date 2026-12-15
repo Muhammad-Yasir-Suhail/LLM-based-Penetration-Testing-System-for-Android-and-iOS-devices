@@ -128,12 +128,14 @@ export default function SecurityCopilotPage() {
   const inference = review?.source === 'model' && typeof review.elapsedMs === 'number'
     ? `${(review.elapsedMs / 1000).toFixed(1)} s` : null;
 
-  return <div className="sa-workspace co-workspace">
+  return <div className="co-page max-w-5xl mx-auto space-y-6">
+    <WorkspaceChat key={job} job={job} health={health.state} model={health.model}/>
+    <div className="sa-workspace co-workspace">
     <header className="sa-page-heading">
       <div>
         <span className="sa-eyebrow"><ShieldCheck size={15} aria-hidden="true"/>VULNSCOPE / EVIDENCE REVIEW</span>
-        <h1>Security Copilot</h1>
-        <p>Prioritize static APK indicators and review source evidence, developer recommendations, and supporting references.</p>
+        <h2 className="text-xl">Static indicator review</h2>
+        <p>Let the fine-tuned model prioritize the selected report&apos;s indicators, with source evidence and OWASP references.</p>
       </div>
     </header>
     <section className="co-metrics" aria-label="Review summary">
@@ -144,7 +146,6 @@ export default function SecurityCopilotPage() {
         <strong className={`co-connection co-${health.state}`}>{healthLabels[health.state]}</strong><small>{health.model || 'Local Ollama'}</small>
       </div>
     </section>
-    <WorkspaceChat job={job}/>
     <section className="sa-surface co-actions" aria-label="Review controls">
       <div><h2>Review a static report</h2><p className="sa-muted">{job ? 'A static report is selected. You can review it even when Ollama is offline.' : 'Run or open an APK analysis to select a report.'}</p></div>
       <div className="sa-actions">
@@ -172,5 +173,6 @@ export default function SecurityCopilotPage() {
         <EvidenceCard key={item.id} item={item} index={index} knowledgeAvailable={review.knowledgeAvailable}/>
       )}</ol>}
     </section>}
+    </div>
   </div>;
 }
